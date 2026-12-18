@@ -144,7 +144,7 @@ function gameAct(room,i,host,a,m){
    if(a==='night'){
     if(!me.alive)fail('Sei fuori dalla partita.');
     const ch={ab:m.ab==null?null:{t:m.ab===-2?null:+m.ab}};
-    if(me.imp){ ch.kill=m.kill; if(m.sp&&R.TACT[m.sp])ch.sp={k:String(m.sp),t:m.spt}; }
+    if(me.imp){ if(m.rs)ch.rs={m:String(m.rs),t:m.rst}; else ch.kill=m.kill; if(m.sp&&R.TACT[m.sp])ch.sp={k:String(m.sp),t:m.spt}; }
     if(me.cor==='profeta')ch.conv=m.conv;
     if(ch.ab&&R.CHARS[me.c].kind==='free')ch.ab={t:null};
     if(!R.nightAct(i,ch))fail('Scelta non valida.');
@@ -239,7 +239,7 @@ function gameView(room,i){
   winner:G.winner||null};
  if(mine){
   const p=G.pl[i], C=R.CHARS[p.c];
-  g.me={i,name:p.name,c:p.c,imp:p.imp,cor:p.cor,alive:p.alive,used:!!p.used.ab,rt:G.rt===i};
+  g.me={i,name:p.name,c:p.c,imp:p.imp,cor:p.cor,alive:p.alive,used:!!p.used.ab,rt:G.rt===i,ris:p.imp?0:(p.ris||0),tras:p.tras};
   if(p.imp)g.me.mates=R.impOf().filter(x=>x!==i).map(x=>G.pl[x].name);
   if(p.imp)g.me.nImp=G.pl.filter(x=>x.imp).length; else g.me.nImp=G.pl.filter(x=>x.imp).length;
  }
@@ -253,7 +253,9 @@ function gameView(room,i){
    if(p.c==='Infermiera'&&G.nurseLast[i]!=null&&G.pl[G.nurseLast[i]])o.nurseLast=G.pl[G.nurseLast[i]].name;
    if(p.imp){ o.killT=R.killTargets(i).map(x=>P(G,x)); o.spT=R.spTargets(i).map(x=>P(G,x));
     o.kv=Object.keys(N.kv).map(Number).filter(x=>x!==i).map(x=>({by:G.pl[x].name,t:G.pl[N.kv[x]].name}));
-    o.sp=N.sp?{k:N.sp.k,by:G.pl[N.sp.by].name,t:N.sp.t!=null?G.pl[N.sp.t].name:null}:null; }
+    o.sp=N.sp?{k:N.sp.k,by:G.pl[N.sp.by].name,t:N.sp.t!=null?G.pl[N.sp.t].name:null}:null;
+    o.risT=R.risTargets(i).map(x=>({i:x,name:G.pl[x].name,ris:G.pl[x].ris||0})); o.single=R.impAlive().length===1;
+    o.rs=N.rs?{mine:N.rs.by===i,by:G.pl[N.rs.by].name,m:N.rs.m,t:N.rs.t!=null?G.pl[N.rs.t].name:''}:null; }
    if(p.cor==='profeta'){ o.convT=R.convTargets(i).map(x=>P(G,x)); o.conv=G.pl.filter(q=>q.conv&&q.alive).map(q=>q.name); }
    g.night.o=o;
   }
