@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0b0907">
 <title>Blacksteam: Barathrum</title>
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="manifest" href="manifest2.webmanifest">
 <link rel="icon" href="icon2-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon2.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -350,6 +350,11 @@ body.m-comic .top{position:relative;z-index:3;background:linear-gradient(180deg,
 .voce{max-width:calc(100vw - 28px);box-sizing:border-box}
 .voce .vt{overflow-wrap:anywhere;word-break:break-word}
 
+/* fino a 16 giocatori: le liste lunghe passano a 4 colonne, i nomi della preparazione a 3 */
+.opts:has(> :nth-child(13)){grid-template-columns:repeat(4,minmax(0,1fr))}
+.opts:has(> :nth-child(13)) .b{font-size:.84em;padding:.55em .25em;letter-spacing:.02em}
+.names:has(> :nth-child(11)){grid-template-columns:repeat(3,minmax(0,1fr))}
+
 </style>
 </head>
 <body>
@@ -362,7 +367,7 @@ const A={"hero":{"Reduce":{"w":380,"h":595,"u":"data:image/webp;base64,UklGRo55A
 'use strict';
 /* ===== BARATHRUM — regole e motore della partita (nessun accesso al DOM: si prova anche da node) ===== */
 
-const MINP=4, MAXP=10;
+const MINP=4, MAXP=16;
 /* gli impostori sono da 1 a 4, ma devono restare meno degli innocenti: altrimenti la partita finirebbe prima di cominciare */
 const maxImp=n=>Math.max(1,Math.min(4,Math.ceil(n/2)-1));
 
@@ -448,6 +453,8 @@ function newMatch(names,nImp,opt){
   if(c==='Gemelli'){ if(n-chars.length>=2)chars.push(c,c); return; }
   chars.push(c);
  });
+ /* con 16 giocatori servono anche i Gemelli: se il sorteggio li ha lasciati fuori, prendono il posto di un altro */
+ if(chars.length<n&&chars.indexOf('Gemelli')<0){ chars.pop(); chars.push('Gemelli','Gemelli'); }
  shuffle(chars);
  const imp=shuffle(names.map((x,i)=>i).filter(i=>!CHARS[chars[i]].solo)).slice(0,nImp);
  G={v:1,day:0,phase:'deal',k:0,
@@ -780,7 +787,7 @@ Per **Nikola Tesla**, centoquattro anni, tenuto in vita da cavi e valvole, è il
 Hanno ancora il loro volto e i loro ricordi. Ma dentro ospitano un pezzo di lui. **Nessuno è ciò che sembra.**`}
 ];
 const RULES_P=[
- {t:'Il gioco',x:`**Barathrum** è un gioco di deduzione sociale per **4–10 giocatori** con un solo telefono che passa di mano.
+ {t:'Il gioco',x:`**Barathrum** è un gioco di deduzione sociale per **4–16 giocatori** con un solo telefono che passa di mano.
 
 A ognuno tocca in segreto un **personaggio** con un'abilità speciale. Alcuni (da 1 a 4) sono anche **impostori**: ospitano un frammento di Nikola Tesla, conservano personaggio e abilità, e si conoscono tra loro.
 
@@ -1779,7 +1786,7 @@ const tb=(t,s,a,c)=>'<button type="button" class="b tb plq '+(c||'')+'" data-a="
 function sTitle(){
  const sv=loadSave();
  return {c:'title',b:'<div class="tin"><div class="eyebrow">New York · 1960</div><h1 class="logo">Blacksteam: <span>Barathrum</span></h1>'+
-  '<div class="tfacts"><span><b>4–10</b> giocatori</span><span>un solo telefono</span><span>nessuno è ciò che sembra</span></div></div>',
+  '<div class="tfacts"><span><b>4–16</b> giocatori</span><span>un solo telefono</span><span>nessuno è ciò che sembra</span></div></div>',
   f:'<div class="tstack">'+tb('Nuova partita','il telefono passa di mano','new','pri')+
    (sv?tb('Continua partita',sv.pl.length+' giocatori · giorno '+Math.max(1,sv.day),'resume','sec'):'')+
    tb('Gioca online','ognuno dal proprio telefono','online','sec')+(typeof ONL!=='undefined'&&ONL.sess()?tb('Rientra nella partita online','stanza '+esc(ONL.sess().code),'o_resume','sec'):'')+
@@ -2248,7 +2255,7 @@ const ONL=(function(){
   const v=O.v; if(!v)return {b:'<div class="await">Collegamento…</div>'};
   const link=shareLink(), meP=v.players.find(p=>p.id===v.me)||{}, S=v.settings, n=v.players.length;
   let b='<div class="roomc"><div class="k">Codice della stanza</div><b>'+esc(v.code)+'</b>'+btn('Copia link','o_copy','sm')+btn('WhatsApp','o_wa','sm')+'</div>';
-  b+='<div class="k">Giocatori · '+n+' di 10'+(n<4?' (servono almeno 4)':'')+'</div><div class="lob">'+v.players.map(p=>'<div class="lp'+(p.ready||p.host?' rd':'')+'"><i class="cd'+(p.conn?' on':'')+'"></i><span>'+(p.host?'♛ ':'')+esc(p.name)+(p.id===v.me?' (tu)':'')+'</span><small>'+(p.host?'host':p.ready?'pronto':'…')+'</small>'+(v.host&&p.id!==v.me?'<button class="b sm ghost kx" data-a="o_kick" data-v="'+esc(p.id)+'">✕</button>':'')+'</div>').join('')+'</div>';
+  b+='<div class="k">Giocatori · '+n+' di 16'+(n<4?' (servono almeno 4)':'')+'</div><div class="lob">'+v.players.map(p=>'<div class="lp'+(p.ready||p.host?' rd':'')+'"><i class="cd'+(p.conn?' on':'')+'"></i><span>'+(p.host?'♛ ':'')+esc(p.name)+(p.id===v.me?' (tu)':'')+'</span><small>'+(p.host?'host':p.ready?'pronto':'…')+'</small>'+(v.host&&p.id!==v.me?'<button class="b sm ghost kx" data-a="o_kick" data-v="'+esc(p.id)+'">✕</button>':'')+'</div>').join('')+'</div>';
   if(v.host){
    const mx=R_maxImp(Math.max(4,n));
    b+='<div class="row"><span>Impostori</span><div class="step">'+btn('−','o_set','sm',' data-k="imp" data-v="'+(S.imp-1)+'"'+(S.imp<=1?' disabled':''))+'<b>'+S.imp+'</b>'+btn('+','o_set','sm',' data-k="imp" data-v="'+(S.imp+1)+'"'+(S.imp>=mx?' disabled':''))+'</div></div>';

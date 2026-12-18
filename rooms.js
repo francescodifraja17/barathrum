@@ -6,7 +6,7 @@ const crypto=require('crypto');
 const {R,withG}=require('./rules');
 
 const ALPH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const MAXN=10, MINN=4, NAMEMAX=14, VMAX=40;
+const MAXN=16, MINN=4, NAMEMAX=14, VMAX=40;
 const HOST_GRACE=+process.env.HOST_GRACE_MS||30*1000;           /* dopo 30 s senza host, l'host passa al primo giocatore connesso */
 const IDLE_CLOSE=12*3600*1000;      /* stanze ferme da 12 ore: chiuse */
 const rooms=new Map();

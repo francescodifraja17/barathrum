@@ -1,7 +1,7 @@
 'use strict';
 /* ===== BARATHRUM — regole e motore della partita (nessun accesso al DOM: si prova anche da node) ===== */
 
-const MINP=4, MAXP=10;
+const MINP=4, MAXP=16;
 /* gli impostori sono da 1 a 4, ma devono restare meno degli innocenti: altrimenti la partita finirebbe prima di cominciare */
 const maxImp=n=>Math.max(1,Math.min(4,Math.ceil(n/2)-1));
 
@@ -87,6 +87,8 @@ function newMatch(names,nImp,opt){
   if(c==='Gemelli'){ if(n-chars.length>=2)chars.push(c,c); return; }
   chars.push(c);
  });
+ /* con 16 giocatori servono anche i Gemelli: se il sorteggio li ha lasciati fuori, prendono il posto di un altro */
+ if(chars.length<n&&chars.indexOf('Gemelli')<0){ chars.pop(); chars.push('Gemelli','Gemelli'); }
  shuffle(chars);
  const imp=shuffle(names.map((x,i)=>i).filter(i=>!CHARS[chars[i]].solo)).slice(0,nImp);
  G={v:1,day:0,phase:'deal',k:0,
