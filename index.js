@@ -6,7 +6,6 @@ const {Server}=require(process.env.SIO_SHIM||'socket.io');
 const R=require('./rooms'), store=require('./store');
 
 const PORT=+process.env.PORT||3000;
-const PAGE=path.join(__dirname,'index.html');
 const ORIGINS=(process.env.CORS_ORIGINS||'*').split(',').map(s=>s.trim()).filter(Boolean);
 const TYPES={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css','.png':'image/png','.webp':'image/webp','.json':'application/json','.ico':'image/x-icon','.webmanifest':'application/manifest+json'};
 
@@ -14,11 +13,13 @@ const srv=http.createServer((req,res)=>{
  const u=new URL(req.url,'http://x');
  if(process.env.SIO_SHIM&&u.pathname==='/socket.io/socket.io.js'){ res.writeHead(200,{'content-type':'text/javascript'}); res.end(fs.readFileSync(process.env.SIO_SHIM.replace('shim-server','shim-client'))); return; }
  if(u.pathname==='/health'){ res.writeHead(200,{'content-type':'application/json'}); res.end(JSON.stringify({ok:true,rooms:R.rooms.size})); return; }
- /* si serve solo la pagina del gioco: il codice del server e i dati restano privati */
- if(u.pathname!=='/'&&u.pathname!=='/index.html'){ res.writeHead(404,{'content-type':'text/plain; charset=utf-8'}); res.end('Non trovato'); return; }
- fs.readFile(PAGE,(e,data)=>{
-  if(e){ res.writeHead(500); res.end('Pagina mancante'); return; }
-  res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-cache','x-content-type-options':'nosniff'});
+ /* si servono solo i file del gioco: il codice del server e i dati restano privati */
+ const FILES={'/':'index.html','/index.html':'index.html','/manifest.webmanifest':'manifest.webmanifest','/sw.js':'sw.js','/icon-192.png':'icon-192.png','/icon-512.png':'icon-512.png','/icon-maskable-512.png':'icon-maskable-512.png','/apple-touch-icon.png':'apple-touch-icon.png'};
+ const f=FILES[u.pathname];
+ if(!f){ res.writeHead(404,{'content-type':'text/plain; charset=utf-8'}); res.end('Non trovato'); return; }
+ fs.readFile(path.join(__dirname,f),(e,data)=>{
+  if(e){ res.writeHead(404); res.end('Non trovato'); return; }
+  res.writeHead(200,{'content-type':TYPES[path.extname(f)]||'application/octet-stream','cache-control':/html|sw\.js/.test(f)?'no-cache':'public, max-age=86400','x-content-type-options':'nosniff'});
   res.end(data);
  });
 });
