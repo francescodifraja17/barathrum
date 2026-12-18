@@ -143,7 +143,7 @@ function gameAct(room,i,host,a,m){
   case 'night':
    if(a==='night'){
     if(!me.alive)fail('Sei fuori dalla partita.');
-    const ch={ab:m.ab==null?null:{t:m.ab===-2?null:+m.ab}};
+    const ch={ab:m.ab==null?null:{t:m.ab===-2?null:+m.ab,t2:m.ab2==null?null:+m.ab2}};
     if(me.imp){ if(m.rs)ch.rs={m:String(m.rs),t:m.rst}; else ch.kill=m.kill; if(m.sp&&R.TACT[m.sp])ch.sp={k:String(m.sp),t:m.spt}; }
     if(me.cor==='profeta')ch.conv=m.conv;
     if(ch.ab&&R.CHARS[me.c].kind==='free')ch.ab={t:null};
@@ -171,7 +171,7 @@ function gameAct(room,i,host,a,m){
   case 'vote': {
    const V=G.vt, voice=V.voice||G.vote==='a voce';
    if(a==='voice'){ needHost(); if(Object.keys(V.v).length)fail('Qualcuno ha già votato.'); V.voice=1; return; }
-   if(a==='vote'&&!voice){ if(!me.alive)fail('Sei fuori dalla partita.'); if(!R.voteCast(i,m.t))fail('Voto non valido.'); if(V.ord.every(x=>V.v[x]!==undefined))endVote(room); return; }
+   if(a==='vote'&&!voice){ if(!me.alive)fail('Sei fuori dalla partita.'); if(!R.voteCast(i,m.t,{dbl:m.dbl==null?null:+m.dbl,med:!!m.med}))fail('Voto non valido.'); if(V.ord.every(x=>V.v[x]!==undefined))endVote(room); return; }
    if(a==='vo'&&voice){
     needHost(); const v=+m.v; let res;
     if(v===-3){ if(V.cands)res={kind:'tie2',c:{}}; else { const T=[...new Set((m.ties||[]).map(Number))].filter(x=>G.pl[x]&&G.pl[x].alive); if(T.length<2)fail('Scegli almeno due giocatori in parità.'); res={kind:'tie',c:{},tie:T}; } }
@@ -249,8 +249,7 @@ function gameView(room,i){
   g.night={mine:!!inN,done:!!(inN&&(i in N.ab)),waiting:N.ord.filter(x=>!(x in N.ab)).length};
   if(inN&&!(i in N.ab)){
    const p=G.pl[i], o={};
-   o.abAvail=R.abAvail(i); o.abT=R.abTargets(i).map(x=>P(G,x));
-   if(p.c==='Infermiera'&&G.nurseLast[i]!=null&&G.pl[G.nurseLast[i]])o.nurseLast=G.pl[G.nurseLast[i]].name;
+   o.ab=R.abInfo(i);
    if(p.imp){ o.killT=R.killTargets(i).map(x=>P(G,x)); o.spT=R.spTargets(i).map(x=>P(G,x));
     o.kv=Object.keys(N.kv).map(Number).filter(x=>x!==i).map(x=>({by:G.pl[x].name,t:G.pl[N.kv[x]].name}));
     o.sp=N.sp?{k:N.sp.k,by:G.pl[N.sp.by].name,t:N.sp.t!=null?G.pl[N.sp.t].name:null}:null;
@@ -265,11 +264,12 @@ function gameView(room,i){
   const V=G.vt, inV=mine&&V.ord.includes(i);
   g.vt={cands:V.cands?V.cands.map(x=>P(G,x)):null,voice:!!(V.voice||G.vote==='a voce'),mine:!!inV,done:!!(inV&&V.v[i]!==undefined),
    waiting:V.ord.filter(x=>V.v[x]===undefined).length,opts:inV?R.voteOpts(i).map(x=>P(G,x)):[],
-   alive:R.alive().filter(x=>!V.cands||V.cands.includes(x)).map(x=>P(G,x)),any:Object.keys(V.v).length>0};
+   alive:R.alive().filter(x=>!V.cands||V.cands.includes(x)).map(x=>P(G,x)),any:Object.keys(V.v).length>0,
+   vi:inV&&!(V.voice||G.vote==='a voce')?R.voteInfo(i):{},blkMe:mine&&V.blk===i,blk:V.blk>=0?G.pl[V.blk].name:null};
  }
  if(ph==='verdict'&&G.vres){
   const r=G.vres, secret=!(G.vt&&G.vt.voice)&&G.vote!=='a voce';
-  g.vres={kind:r.kind,out:r.out!=null&&r.out>=0?G.pl[r.out].name:null,tie:r.tie?r.tie.map(x=>P(G,x)):null,
+  g.vres={kind:r.kind,out:r.out!=null&&r.out>=0?G.pl[r.out].name:null,saved:r.saved!=null?G.pl[r.saved].name:null,tie:r.tie?r.tie.map(x=>P(G,x)):null,
    c:secret?Object.keys(r.c||{}).map(k=>({name:+k<0?'Nessuno':G.pl[+k].name,n:r.c[k]})).sort((a,b)=>b.n-a.n):null};
  }
  if(ph==='end'){
@@ -277,7 +277,7 @@ function gameView(room,i){
   g.end={winner:G.winner,extra:W.extra.map(x=>({name:G.pl[x].name,cor:G.pl[x].cor})),
    pl:G.pl.map(p=>({name:p.name,c:p.c,imp:p.imp,cor:p.cor,conv:p.conv,alive:p.alive,out:p.out})),
    hist:G.hist,voices:(G.voices||[]).map(x=>({t:x.t,day:x.day,name:G.pl[x.i].name})),
-   fum:G.winner==='fum'?(G.pl.find(p=>p.cor==='fumatore')||{}).name:null};
+   fum:G.winner==='fum'?(G.pl.find(p=>p.cor==='fumatore')||{}).name:null,ipn:(G.pl.find(p=>p.c==='Ipnotista')||{}).name||null};
  }
  return g;
 }
