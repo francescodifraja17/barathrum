@@ -9,11 +9,11 @@ const maxImp=n=>Math.max(1,Math.min(4,Math.ceil(n/2)-1));
 const CHARS={
  Reduce:{g:'m',d:'Veterano di guerra con un occhio d\'ottone. Scorte, risse e sparatorie: è fatto per combattere.',
   ab:'Istinto di sopravvivenza',ad:'Una volta per partita, se di notte viene scelto come vittima, sopravvive all\'attacco. Scatta da solo e protegge soltanto lui.',kind:'passive',once:1,fn:'Sopravvivenza'},
- Professore:{g:'m',d:'Occhiali e giacca di tweed. Smonta serrature, meccanismi e automi. Cerca una collega scomparsa alla Tessar.',
+ Professore:{g:'m',d:'Occhiali e giacca di tweed. Smonta serrature, meccanismi e automi. Cerca una collega scomparsa alla Tesla.',
   ab:'Analisi meccanica',ad:'Una volta per partita esamina un giocatore e scopre se la sua mente presenta un\'anomalia. Un\'anomalia non vuol dire per forza impostore.',kind:'target',once:1,fn:'Indagine'},
  Fuochista:{g:'m',d:'Braccio d\'ottone a pistoni, una vita davanti alle caldaie. Ripara, modifica e sabota.',
   ab:'Sabotaggio',ad:'Una volta per partita sceglie un giocatore: ogni azione notturna diretta contro di lui viene annullata, attacco compreso. Non scopre chi l\'aveva compiuta.',kind:'target',once:1,self:1,fn:'Sabotaggio'},
- Diva:{g:'f',d:'Abito rosso e voce da palcoscenico. Invitata al gala della Tessar, apre porte che agli altri restano chiuse.',
+ Diva:{g:'f',d:'Abito rosso e voce da palcoscenico. Invitata al gala della Tesla, apre porte che agli altri restano chiuse.',
   ab:'Seduzione',ad:'Una volta per partita attira un giocatore lontano dagli altri: quella notte non può usare la sua abilità speciale. Non scopre la sua fazione.',kind:'target',once:1,fn:'Blocco'},
  Dirigente:{g:'m',d:'Completo nero e impianti discreti sul collo. Fa revisioni dei conti, corrompe e dà ordini.',
   ab:'Manipolazione dei registri',ad:'Una volta per partita sceglie un giocatore: quella notte ogni indagine su di lui dà il risultato opposto. Può proteggere un innocente o coprire un impostore.',kind:'target',once:1,self:1,fn:'Depistaggio'},
@@ -32,17 +32,17 @@ const CHAR_ORDER=['Reduce','Professore','Fuochista','Diva','Dirigente','Cronista
 const ART={Reduce:'il',Professore:'il',Fuochista:'il',Diva:'la',Dirigente:'il',Cronista:'la',Detective:'il',Infermiera:'l\'',Reverendo:'il',Jazzista:'il'};
 const theC=c=>ART[c]+(ART[c].endsWith('\'')?'':' ')+c;
 
-/* ---- le azioni di Tessar: una sola per notte, scelta dal gruppo degli impostori ---- */
+/* ---- le azioni di Tesla: una sola per notte, scelta dal gruppo degli impostori ---- */
 const TACT={
  interf:{n:'Interferenza',d:'Un giocatore, stanotte, non riesce a usare la sua abilità speciale.'},
  traccia:{n:'Falsa traccia',d:'Lasci su un giocatore un segno fuorviante: le indagini di stanotte lo vedranno come sospetto.'},
  oscura:{n:'Oscuramento',d:'Il riepilogo non dirà chi si è salvato, né i sabotaggi, i blocchi e la Fonte anonima.',free:1},
- risonanza:{n:'Risonanza',d:'Spingi le Voci nella testa di un giocatore: quando tocca a lui, il suo schermo impazzisce. La Risonanza di Tessar sale di più.'}
+ risonanza:{n:'Risonanza',d:'Spingi le Voci nella testa di un giocatore: quando tocca a lui, il suo schermo impazzisce. La Risonanza di Tesla sale di più.'}
 };
 
-/* ---- il Corrotto: qualcuno che ha respirato troppo Nerofondo. Non è un impostore e non uccide; gioca per sé o per Tessar ---- */
+/* ---- il Corrotto: qualcuno che ha respirato troppo Nerofondo. Non è un impostore e non uccide; gioca per sé o per Tesla ---- */
 const CORR={
- devoto:{n:'Il Devoto',d:'Le Voci ti hanno promesso un posto accanto a Tessar. **Vinci se vincono gli impostori**, anche da morto. Non sai chi sono, e loro non sanno di te. Alle indagini risulti innocente: depista, accusa, confondi.'},
+ devoto:{n:'Il Devoto',d:'Le Voci ti hanno promesso un posto accanto a Tesla. **Vinci se vincono gli impostori**, anche da morto. Non sai chi sono, e loro non sanno di te. Alle indagini risulti innocente: depista, accusa, confondi.'},
  fumatore:{n:'Il Fumatore',d:'Il Nerofondo ti ha bruciato il buonsenso: vuoi che ti condannino. **Vinci da solo se il gruppo ti vota fuori di giorno**, e la partita finisce lì. Se muori di notte, hai perso. Sembra colpevole, ma non troppo.'},
  profeta:{n:'Il Profeta del Nerofondo',d:'Ogni notte lasci il segno del fumo sulla fronte di un giocatore: è un tuo **convertito**, e non lo sa. **Vinci anche tu**, chiunque vinca la partita, se alla fine sei vivo con almeno due convertiti vivi.'}
 };
@@ -148,7 +148,7 @@ function nightResolve(){
  const blocked={}, sab={}, inv={}, fake={}, prot={};
  const sp=N.sp, dark=!!(sp&&sp.k==='oscura');
  let nBlock=0, nSab=0;
- /* 1. l'interferenza di Tessar, poi la Diva */
+ /* 1. l'interferenza di Tesla, poi la Diva */
  if(sp&&sp.k==='interf'){ blocked[sp.t]=1; }
  by('Diva').forEach(i=>{ if(blocked[i])return; blocked[N.ab[i].t]=1; });
  const ok=i=>used(i)&&!blocked[i];
@@ -158,7 +158,7 @@ function nightResolve(){
  /* 3. registri e falsa traccia (il sabotaggio li annulla) */
  by('Dirigente').forEach(i=>{ if(!ok(i))return; const t=N.ab[i].t; if(sab[t]!=null){ nSab++; return; } inv[t]=i; });
  if(sp&&sp.k==='traccia'){ if(sab[sp.t]!=null)nSab++; else fake[sp.t]=1; }
- /* 4. la Risonanza di Tessar cresce ogni notte, e di più se gli impostori la spingono */
+ /* 4. la Risonanza di Tesla cresce ogni notte, e di più se gli impostori la spingono */
  G.rt=null; G.ris=Math.min(100,(G.ris||15)+15);
  if(sp&&sp.k==='risonanza'){ if(sab[sp.t]!=null)nSab++; else { G.rt=sp.t; G.ris=Math.min(100,G.ris+10); } }
  /* 5. l'Infermiera */
@@ -201,8 +201,9 @@ function nightResolve(){
   if(dark)rep.push('Un taccuino ha provato a contare i passi intorno a un giaciglio, ma il fumo ha cancellato tutto.');
   else rep.push(W(['Un taccuino ha contato i passi intorno a un giaciglio: stanotte da lì '+q+'.','Una fonte anonima ha sorvegliato un letto fino all\'alba: da lì '+q+'.'])); });
  by('Jazzista').forEach(i=>{ if(!ok(i))return; P[i].used.ab=1; const c=impAlive().length, o=c+(c<=1?1:pick([-1,1])), a=shuffle([c,o]);
-  rep.push(W(['Una melodia lenta ha ascoltato le Voci: tra i superstiti ci sono **'+a[0]+' oppure '+a[1]+'** presenze di Tessar.','Qualche nota suonata piano ha fatto rispondere le Voci: le presenze di Tessar ancora vive sono **'+a[0]+' oppure '+a[1]+'**.']).replace('**1 oppure 2** presenze','**1 oppure 2** presenze')); });
+  rep.push(W(['Una melodia lenta ha ascoltato le Voci: tra i superstiti ci sono **'+a[0]+' oppure '+a[1]+'** presenze di Tesla.','Qualche nota suonata piano ha fatto rispondere le Voci: le presenze di Tesla ancora vive sono **'+a[0]+' oppure '+a[1]+'**.']).replace('**1 oppure 2** presenze','**1 oppure 2** presenze')); });
  ['Fuochista','Diva','Dirigente'].forEach(c=>by(c).forEach(i=>{ if(ok(i))P[i].used.ab=1; }));
+ if(dead>=0)G.ris=Math.min(100,G.ris+5); /* ogni morto è una coscienza in più per il Motore */
  G.last={pub:rep,dead:dead};
  histNight({blocked,sab,inv,fake,prot,k,dead,saved,dark,ok});
  G.log.push({day:G.day,dead:dead,saved:saved,sp:sp?sp.k:null});
@@ -232,7 +233,7 @@ function voteTally(){
 }
 function voteApply(res){
  histVote(res,G.vt);
- if(res.kind==='out'){ const p=G.pl[res.out]; p.alive=false; p.out={how:'voto',day:G.day}; if(p.cor==='fumatore')G.winner='fum'; }
+ if(res.kind==='out'){ const p=G.pl[res.out]; p.alive=false; p.out={how:'voto',day:G.day}; G.ris=Math.min(100,(G.ris||15)+5); if(p.cor==='fumatore')G.winner='fum'; }
  G.vres=res;
 }
 
