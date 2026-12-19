@@ -6,7 +6,7 @@ const crypto=require('crypto');
 const {R,withG}=require('./rules');
 
 const ALPH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const MAXN=16, MINN=4, NAMEMAX=14, VMAX=40;
+const MAXN=16, MINN=4, NAMEMAX=14, VMAX=40, TCMAX=120;
 const HOST_GRACE=+process.env.HOST_GRACE_MS||30*1000;           /* dopo 30 s senza host, l'host passa al primo giocatore connesso */
 const IDLE_CLOSE=12*3600*1000;      /* stanze ferme da 12 ore: chiuse */
 const rooms=new Map();
@@ -135,6 +135,13 @@ function gameAct(room,i,host,a,m){
  const needHost=()=>{ if(!host)fail('Aspetta l\'host.'); };
  if(a==='timer'){ needHost(); if(ph!=='day')fail('Non ora.'); const T=G.tmr; if(T.run){ T.left=Math.max(0,Math.round((T.end-Date.now())/1000)); T.run=false; } else { if(T.left<=0)T.left=G.timer; T.end=Date.now()+T.left*1000; T.run=true; } return; }
  if(a==='skip_absent'){ needHost(); skipAbsent(room); return; }
+ /* la chat dei Tesla: sempre aperta, di notte e di giorno, solo per gli impostori vivi */
+ if(a==='tchat'){
+  if(!me.imp||!me.alive||G.winner||ph==='end'||ph==='intro')fail('Non puoi scrivere qui.');
+  const t=String(m.t||'').replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,TCMAX); if(!t)fail('Messaggio vuoto.');
+  G.tchat=G.tchat||[]; G.tchat.push({i:i,t:t,day:G.day,ph:ph}); if(G.tchat.length>300)G.tchat.splice(0,G.tchat.length-300);
+  return;
+ }
  switch(ph){
   case 'intro': if(a==='next'){ needHost(); G.phase='deal'; G.rd={}; return; } break;
   case 'deal':
@@ -143,7 +150,7 @@ function gameAct(room,i,host,a,m){
   case 'night':
    if(a==='night'){
     if(!me.alive)fail('Sei fuori dalla partita.');
-    const ch={ab:m.ab==null?null:{t:m.ab===-2?null:+m.ab,t2:m.ab2==null?null:+m.ab2}};
+    const ch={ab:m.ab==null?null:{t:m.ab===-2?null:+m.ab,t2:m.ab2==null?null:+m.ab2}}; if(m.tele!=null)ch.tele=String(m.tele).slice(0,60);
     if(me.imp){ if(m.rs)ch.rs={m:String(m.rs),t:m.rst}; else ch.kill=m.kill; if(m.sp&&R.TACT[m.sp])ch.sp={k:String(m.sp),t:m.spt}; }
     if(me.cor==='profeta')ch.conv=m.conv;
     if(ch.ab&&R.CHARS[me.c].kind==='free')ch.ab={t:null};
@@ -240,6 +247,8 @@ function gameView(room,i){
  if(mine){
   const p=G.pl[i], C=R.CHARS[p.c];
   g.me={i,name:p.name,c:p.c,imp:p.imp,cor:p.cor,alive:p.alive,used:!!p.used.ab,rt:G.rt===i,ris:p.imp?0:(p.ris||0),tras:p.tras};
+  /* la chat dei Tesla arriva solo a chi è impostore: a nessun altro, nemmeno per sbaglio */
+  if(p.imp)g.tchat=(G.tchat||[]).slice(-120).map(x=>({name:G.pl[x.i].name,t:x.t,mine:x.i===i,day:x.day,ph:x.ph}));
   if(p.imp)g.me.mates=R.impOf().filter(x=>x!==i).map(x=>G.pl[x].name);
   if(p.imp)g.me.nImp=G.pl.filter(x=>x.imp).length; else g.me.nImp=G.pl.filter(x=>x.imp).length;
  }
@@ -253,8 +262,8 @@ function gameView(room,i){
    if(p.imp){ o.killT=R.killTargets(i).map(x=>P(G,x)); o.spT=R.spTargets(i).map(x=>P(G,x));
     o.kv=Object.keys(N.kv).map(Number).filter(x=>x!==i).map(x=>({by:G.pl[x].name,t:G.pl[N.kv[x]].name}));
     o.sp=N.sp?{k:N.sp.k,by:G.pl[N.sp.by].name,t:N.sp.t!=null?G.pl[N.sp.t].name:null}:null;
-    o.risT=R.risTargets(i).map(x=>({i:x,name:G.pl[x].name,ris:G.pl[x].ris||0})); o.single=R.impAlive().length===1;
-    o.rs=N.rs?{mine:N.rs.by===i,by:G.pl[N.rs.by].name,m:N.rs.m,t:N.rs.t!=null?G.pl[N.rs.t].name:''}:null; }
+    o.risT=R.risTargets(i).map(x=>({i:x,name:G.pl[x].name,ris:G.pl[x].ris||0})); o.nImp=N.nImp; o.single=N.nImp===1; o.rv=R.rVal(N.nImp);
+    o.rsl=Object.keys(N.rsv||{}).map(Number).filter(x=>x!==i).map(x=>({by:G.pl[x].name,m:N.rsv[x].m,t:N.rsv[x].t!=null?G.pl[N.rsv[x].t].name:''})); }
    if(p.cor==='profeta'){ o.convT=R.convTargets(i).map(x=>P(G,x)); o.conv=G.pl.filter(q=>q.conv&&q.alive).map(q=>q.name); }
    g.night.o=o;
   }
@@ -274,7 +283,7 @@ function gameView(room,i){
  }
  if(ph==='end'){
   const W=R.winners();
-  g.end={winner:G.winner,extra:W.extra.map(x=>({name:G.pl[x].name,cor:G.pl[x].cor})),
+  g.end={winner:G.winner,extra:W.extra.map(x=>({name:G.pl[x].name,cor:G.pl[x].cor})),twins:W.twins?W.twins.map(x=>G.pl[x].name):null,
    pl:G.pl.map(p=>({name:p.name,c:p.c,imp:p.imp,cor:p.cor,conv:p.conv,alive:p.alive,out:p.out})),
    hist:G.hist,voices:(G.voices||[]).map(x=>({t:x.t,day:x.day,name:G.pl[x.i].name})),
    fum:G.winner==='fum'?(G.pl.find(p=>p.cor==='fumatore')||{}).name:null,ipn:(G.pl.find(p=>p.c==='Ipnotista')||{}).name||null};

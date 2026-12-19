@@ -28,7 +28,7 @@ const CHARS={
  Jazzista:{g:'m',d:'Trombettista del Blue Valve, ad Harlem. Quando suona, qualcuno canta con lui: sente le Voci prima di tutti.',
   ab:'Sinfonia delle Voci',ad:'Una volta per partita ascolta le Voci e scopre quanti impostori sono ancora vivi. Nessun nome.',kind:'free',once:1,fn:'Percezione'},
  Gemelli:{g:'p',d:'Fratello e sorella, cresciuti tra gli orologi del padre. Sul treno sedevano vicini, e qualcosa li lega ancora.',
-  ab:'Legame di sangue',ad:'Sono due giocatori. Nella prima notte si riconoscono in segreto, ma nessuno dei due sa da che parte stia l\'altro: uno può essere innocente e l\'altro un impostore.',kind:'passive',fn:'Riconoscimento'},
+  ab:'Legame di sangue',ad:'Sono due giocatori. Nella prima notte si riconoscono, ma nessuno dei due sa da che parte stia l\'altro. Se arrivano vivi entrambi alla fine, vincono insieme, qualunque squadra vinca. Una volta per partita ognuno può mandare all\'altro un messaggio segreto, che l\'altro legge la notte dopo.',kind:'twin',fn:'Telepatia'},
  Ladro:{g:'m',d:'Grimaldelli in tasca e guanti sottili. Sul treno ha alleggerito più di un passeggero.',
   ab:'Mani leste',ad:'Di notte ruba l\'abilità di un giocatore, senza sapere quale sia. La notte dopo la usa al posto suo, e il derubato resta senza. La fazione non cambia. Se nelle tasche non c\'era un\'abilità notturna, il furto va a vuoto.',kind:'steal',fn:'Furto'},
  Ipnotista:{g:'m',d:'Pendolo d\'oro e voce bassa. Nei teatri di Broadway faceva dormire le platee: ora vuole di più.',
@@ -53,8 +53,13 @@ const TACT={
  oscura:{n:'Oscuramento',d:'Il riepilogo non dirà chi si è salvato, né i furti, i blocchi, le benedizioni, le ipnosi e la Fonte anonima.',free:1}
 };
 /* ---- la Risonanza: ognuno ha la sua, da 0 a 100. A 100 Tesla prende il corpo: il giocatore diventa un impostore ---- */
+const TELEMAX=40, TCMAX=120;
 const RIS={start:10,night:5,death:5,onda:10,fuoco:35,bless:30,max:100};
-const RMODE={onda:{n:'Onda',d:'+'+RIS.onda+' di Risonanza a tutti i giocatori vivi.'},fuoco:{n:'Fuoco',d:'+'+RIS.fuoco+' di Risonanza a un giocatore solo.'}};
+const RMODE={onda:{n:'Onda'},fuoco:{n:'Fuoco'}};
+/* più Tesla ci sono, meno vale la Risonanza di ognuno: il valore scende con la radice quadrata del loro numero
+   (1 Tesla: 10/35 · 2: 7/25 · 3: 6/20 · 4: 5/18). Insieme restano più forti, ma non il doppio o il triplo */
+const rVal=n=>{ n=Math.max(1,n|0); return {onda:Math.round(RIS.onda/Math.sqrt(n)),fuoco:Math.round(RIS.fuoco/Math.sqrt(n))}; };
+const rDesc=(m,v)=>m==='onda'?'+'+v.onda+' di Risonanza a tutti i giocatori vivi.':'+'+v.fuoco+' di Risonanza a un giocatore solo.';
 /* quanta Risonanza riceve davvero un giocatore: gli impostori sono la sorgente, il Reverendo resiste */
 function risAdd(x,v){ const p=G.pl[x]; if(!p||!p.alive||p.imp)return 0; const d=p.c==='Reverendo'&&v>0?Math.ceil(v/2):v; p.ris=Math.max(0,Math.min(RIS.max,(p.ris||0)+d)); return d; }
 const risAll=v=>alive().forEach(x=>risAdd(x,v));
@@ -120,13 +125,14 @@ function winCheck(){
 /* ---- la notte ---- */
 function nightStart(){
  G.day++;
- G.night={ord:alive(),k:0,ab:{},kv:{},sp:null,rs:null};
+ G.night={ord:alive(),k:0,ab:{},kv:{},sp:null,rsv:{},nImp:impAlive().length};
  G.phase='night'; G.k=0;
 }
 /* cosa può fare il giocatore i con la sua abilità stanotte */
 function abAvail(i){
  const p=G.pl[i], C=CHARS[p.c];
  if(C.kind==='passive'||C.kind==='day')return false;
+ if(C.kind==='twin'){ const t=twinOf(i); return !p.used.tele&&t>=0&&G.pl[t].alive; }
  if(C.once&&p.used.ab)return false;
  if(C.uses&&(p.n||0)>=C.uses)return false;
  if(robbedBy(i)>=0)return false;
@@ -152,7 +158,7 @@ const stealTargets=i=>alive().filter(t=>t!==i);
 function abInfo(i){
  const p=G.pl[i], C=CHARS[p.c], P=x=>({i:x,name:nm(x)});
  const o={c:p.c,kind:C.kind,avail:abAvail(i),T:[],note:null};
- if(p.c==='Gemelli'){ const t=twinOf(i); o.twin=t>=0?nm(t):null; }
+ if(p.c==='Gemelli'){ const t=twinOf(i); o.twin=t>=0?nm(t):null; o.twinDead=t>=0&&!G.pl[t].alive; o.inbox=(G.tele||[]).filter(m=>m.to===i&&m.day<G.day).map(m=>m.t); o.sent=!!p.used.tele; }
  if(p.c==='Ipnotista')o.hyp=alive().filter(x=>x!==i&&G.pl[x].hyp).map(nm);
  if(C.uses)o.left=Math.max(0,C.uses-(p.n||0));
  if(p.c==='Infermiera'&&G.nurseLast[i]!=null&&G.pl[G.nurseLast[i]])o.nurseLast=nm(G.nurseLast[i]);
@@ -172,6 +178,12 @@ const spTargets=i=>alive().filter(t=>t!==i);
    Un impostore sceglie: votare la vittima, oppure usare la Risonanza (una sola per notte, per tutto il gruppo) */
 const risTargets=i=>killTargets(i);
 function nightAct(i,ch){
+ /* la Telepatia dei Gemelli: un messaggio di poche parole, una volta per partita */
+ if(ch&&ch.tele!=null&&String(ch.tele).trim()){
+  const p=G.pl[i], t=twinOf(i);
+  if(p.c!=='Gemelli'||p.used.tele||t<0||!G.pl[t].alive)return false;
+  ch=Object.assign({},ch); ch._tele=String(ch.tele).replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,TELEMAX);
+ }
  const N=G.night; if(!N||N.ord.indexOf(i)<0||N.ab[i]!==undefined)return false;
  const p=G.pl[i];
  let ab=null;
@@ -189,12 +201,11 @@ function nightAct(i,ch){
  }
  if(p.imp){
   if(ch.rs){
-   if(N.rs&&N.rs.by!==i)return false;
    if(!RMODE[ch.rs.m])return false;
    if(ch.rs.m==='fuoco'&&risTargets(i).indexOf(+ch.rs.t)<0)return false;
   } else if(ch.kill==null||killTargets(i).indexOf(+ch.kill)<0)return false;
-  if(ch.rs)N.rs={m:ch.rs.m,t:ch.rs.m==='fuoco'?+ch.rs.t:null,by:i};
-  else N.kv[i]=+ch.kill;
+  if(ch.rs){ N.rsv[i]={m:ch.rs.m,t:ch.rs.m==='fuoco'?+ch.rs.t:null}; delete N.kv[i]; }
+  else { N.kv[i]=+ch.kill; delete N.rsv[i]; }
   if(ch.sp&&!N.sp&&TACT[ch.sp.k]){
    const free=TACT[ch.sp.k].free;
    if(!free&&spTargets(i).indexOf(+ch.sp.t)<0)return false;
@@ -203,6 +214,7 @@ function nightAct(i,ch){
  }
  if(p.cor==='profeta'){ if(ch.conv==null||convTargets(i).indexOf(+ch.conv)<0)return false; N.cv=+ch.conv; }
  N.ab[i]=ab;
+ if(ch._tele){ (G.tele=G.tele||[]).push({from:i,to:twinOf(i),t:ch._tele,day:G.day}); p.used.tele=1; }
  return true;
 }
 const convTargets=i=>alive().filter(t=>t!==i);
@@ -245,9 +257,11 @@ function nightResolve(){
  if(sp&&sp.k==='traccia')fake[sp.t]=1;
  /* 5. la Risonanza: il Motore la alza a tutti ogni notte; gli impostori possono spingerla con l'Onda o con il Fuoco */
  G.rt=null; risAll(RIS.night);
- const rs=N.rs;
- if(rs&&rs.m==='onda')risAll(RIS.onda);
- if(rs&&rs.m==='fuoco'){ risAdd(rs.t,RIS.fuoco); G.rt=rs.t; }
+ /* ogni Tesla che usa la Risonanza la spinge con il valore scalato sul numero di Tesla vivi a inizio notte */
+ const RV=rVal(N.nImp||impAlive().length), rsv=N.rsv||{}, rsl=Object.keys(rsv).map(Number).filter(i=>P[i].imp);
+ const onda=rsl.some(i=>rsv[i].m==='onda');
+ rsl.forEach(i=>{ const r=rsv[i]; if(r.m==='onda')risAll(RV.onda); else { risAdd(r.t,RV.fuoco); G.rt=r.t; } });
+ const rs=rsl.length?{m:onda?'onda':'fuoco'}:null;
  /* 6. l'Infermiera (i suoi usi si consumano solo se è lei a proteggere) */
  by('Infermiera').forEach(i=>{ if(!ok(i))return; const t=X[i].t; prot[t]=i; G.nurseLast[i]=t; if(t===i)P[i].self++; if(!eff[i])P[i].n=(P[i].n||0)+1; });
  N.ord.filter(i=>role(i)==='Infermiera'&&!ok(i)).forEach(i=>{ G.nurseLast[i]=null; });
@@ -273,16 +287,16 @@ function nightResolve(){
   if(Object.keys(eff).some(i=>ok(+i)))rep.push(W(['Un potere rubato ha lavorato per qualcun altro, stanotte.','Un\'abilità ha cambiato padrone per una notte.']));
   if(nBlock)rep.push(nBlock>1?W(['Più di una persona è stata fermata nel buio: le loro abilità sono rimaste in tasca.','Alcuni di voi hanno trovato la strada sbarrata, e non hanno potuto agire.']):W(['Uno di voi ha trovato la strada sbarrata: la sua abilità è rimasta in tasca.','Una valvola chiusa al momento giusto: stanotte un\'abilità non ha funzionato.']));
  }
- if(rs&&rs.m==='onda')rep.push(W(['Un\'onda di Voci ha attraversato il rifugio: stanotte tutti avete sentito il ronzio.','Il Motore ha cantato più forte del solito: le Voci sono entrate in ogni testa.']));
+ if(onda)rep.push(W(['Un\'onda di Voci ha attraversato il rifugio: stanotte tutti avete sentito il ronzio.','Il Motore ha cantato più forte del solito: le Voci sono entrate in ogni testa.']));
  if(G.rt!=null)rep.push(W(['Le Voci hanno scelto una testa e ci hanno cantato dentro tutta la notte.','Una mente si sveglia piena di ronzii: le Voci l\'hanno visitata da vicino.']));
  /* indagini (dopo l'attacco: chi muore stanotte viene comunque esaminato) */
  const look=(t,truth)=>{ let r=truth||!!fake[t]; if(inv[t]!=null)r=!r; return r; };
  by('Professore').forEach(i=>{ if(!ok(i))return; const t=X[i].t; const r=look(t,P[t].imp);
   rep.push(r?W(['Una mente è stata osservata a lungo: presenta **un\'anomalia**.','Occhi attenti hanno studiato uno di voi: i suoi pensieri seguono un ritmo che non è il suo. **Anomalia.**']):W(['Una mente è stata osservata a lungo: **nessuna anomalia**.','Occhi attenti hanno studiato uno di voi: pensieri ordinati, riflessi normali. **Nessuna anomalia.**'])); });
- by('Detective').forEach(i=>{ if(!ok(i))return; const t=X[i].t; const acted=!!(N.ab[t]||(P[t].imp&&(N.kv[t]!=null||(rs&&rs.by===t)))||(P[t].cor==='profeta'&&N.cv!=null)); const r=look(t,acted);
+ by('Detective').forEach(i=>{ if(!ok(i))return; const t=X[i].t; const acted=!!(N.ab[t]||(P[t].imp&&(N.kv[t]!=null||rsv[t]))||(P[t].cor==='profeta'&&N.cv!=null)); const r=look(t,acted);
   rep.push(r?W(['Un\'ombra ne ha seguita un\'altra nei corridoi: la persona pedinata **ha lasciato il suo giaciglio**.','Passi silenziosi dietro passi silenziosi: chi era seguito, stanotte, **si è mosso**.']):W(['Un\'ombra ne ha seguita un\'altra fino all\'alba: la persona pedinata **non si è mossa**.','Chi era tenuto d\'occhio da vicino **è rimasto nel suo giaciglio** tutta la notte.'])); });
  by('Cronista').forEach(i=>{ if(!ok(i))return; const t=X[i].t; const v=new Set();
-  N.ord.forEach(x=>{ if(x===i||x===t)return; if((N.ab[x]&&N.ab[x].t===t)||(X[x]&&X[x].t===t))v.add(x); if(P[x].imp&&N.kv[x]===t)v.add(x); if(sp&&sp.by===x&&sp.t===t)v.add(x); if(rs&&rs.by===x&&rs.t===t)v.add(x); if(P[x].cor==='profeta'&&N.cv===t)v.add(x); });
+  N.ord.forEach(x=>{ if(x===i||x===t)return; if((N.ab[x]&&N.ab[x].t===t)||(X[x]&&X[x].t===t))v.add(x); if(P[x].imp&&N.kv[x]===t)v.add(x); if(sp&&sp.by===x&&sp.t===t)v.add(x); if(rsv[x]&&rsv[x].t===t)v.add(x); if(P[x].cor==='profeta'&&N.cv===t)v.add(x); });
   const nv=v.size, q=nv===0?'**non è passato nessuno**':nv===1?'è passata **una persona**':'sono passate **'+nv+' persone**';
   if(dark)rep.push('Un taccuino ha provato a contare i passi intorno a un giaciglio, ma il fumo ha cancellato tutto.');
   else rep.push(W(['Un taccuino ha contato i passi intorno a un giaciglio: stanotte da lì '+q+'.','Una fonte anonima ha sorvegliato un letto fino all\'alba: da lì '+q+'.'])); });
@@ -312,7 +326,7 @@ function nightResolve(){
  if(tras.length)rep.push(tras.length>1?'Stanotte **più di una persona** ha smesso di essere soltanto se stessa. Le Voci, adesso, hanno altri occhi tra voi.':W(['Stanotte **qualcuno** ha smesso di essere soltanto se stesso. Le Voci, adesso, hanno un paio d\'occhi in più tra voi.','Il Motore ha finito il suo lavoro su **uno di voi**: Tesla ha un corpo nuovo, e siede in mezzo a voi.']));
  risAvg();
  G.last={pub:rep,dead:dead};
- histNight({blocked,inv,fake,prot,k,dead,saved,dark,ok,rs,tras,eff,X,thefts});
+ histNight({blocked,inv,fake,prot,k,dead,saved,dark,ok,rsv,RV,tras,eff,X,thefts});
  G.log.push({day:G.day,dead:dead,saved:saved,sp:sp?sp.k:null,rs:rs?rs.m:null,tras:tras.length});
  G.night=null;
  return G.last;
@@ -373,6 +387,9 @@ function winners(){
   if(p.cor==='devoto'&&W==='imp')out.extra.push(i);
   if(p.cor==='profeta'&&W!=='fum'&&W!=='ipn'&&p.alive&&G.pl.filter(q=>q.conv&&q.alive).length>=2)out.extra.push(i);
  });
+ /* i Gemelli vivi entrambi alla fine vincono insieme, qualunque squadra vinca */
+ const tw=G.pl.map((p,i)=>i).filter(i=>G.pl[i].c==='Gemelli');
+ if(W&&tw.length===2&&tw.every(i=>G.pl[i].alive))out.twins=tw;
  return out;
 }
 
@@ -384,7 +401,7 @@ function histNight(o){
  N.ord.forEach(i=>{
   const p=P[i], a=N.ab[i];
   if(p.imp&&N.kv[i]!=null)H.push(`${who(i)} ha votato di uccidere ${nm(N.kv[i])}.`);
-  if(o.rs&&o.rs.by===i)H.push(`${who(i)} ha usato la Risonanza: ${o.rs.m==='onda'?'Onda su tutti':'Fuoco su '+nm(o.rs.t)}.`);
+  if(p.imp&&o.rsv&&o.rsv[i])H.push(`${who(i)} ha usato la Risonanza: ${o.rsv[i].m==='onda'?'Onda su tutti (+'+o.RV.onda+')':'Fuoco su '+nm(o.rsv[i].t)+' (+'+o.RV.fuoco+')'}.`);
   if(N.sp&&N.sp.by===i)H.push(`${who(i)} ha usato ${TACT[N.sp.k].n}${N.sp.t!=null?' su '+nm(N.sp.t):''}.`);
   if(p.cor==='profeta'&&N.cv!=null)H.push(`${who(i)} ha segnato ${nm(N.cv)} con il fumo.`);
   if(!a)return;
@@ -393,6 +410,7 @@ function histNight(o){
   if(p.c==='Ladro'){ const th=(o.thefts||[]).find(x=>x.by===i); H.push(`${who(i)} ha derubato ${nm(a.t)}${th?(th.ok?' e si è preso «'+CHARS[P[a.t].c].ab+'»':', ma nelle sue tasche non c\'era niente da usare'):''}${bl(i)}.`); return; }
   H.push(`${who(i)} ${verb(p.c,a.t)}${bl(i)}.`);
  });
+ (G.tele||[]).filter(m=>m.day===G.day).forEach(m=>H.push(`${who(m.from)} ha mandato un messaggio al gemello: «${m.t}».`));
  (o.tras||[]).forEach(x=>H.push(`⟁ ${nm(x)} ha raggiunto 100 di Risonanza: Tesla ha preso il suo corpo, ora è un impostore.`));
  if(o.k>=0)H.push(o.dead>=0?`☠ ${nm(o.dead)} è stato ucciso.`:`${nm(o.k)} è stato attaccato ma si è salvato (${o.saved==='prot'?'protetto':o.saved==='sab'?'sabotaggio':'istinto'}).`);
 }

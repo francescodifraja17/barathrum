@@ -355,6 +355,43 @@ body.m-comic .top{position:relative;z-index:3;background:linear-gradient(180deg,
 .opts:has(> :nth-child(13)) .b{font-size:.84em;padding:.55em .25em;letter-spacing:.02em}
 .names:has(> :nth-child(11)){grid-template-columns:repeat(3,minmax(0,1fr))}
 
+/* glitch forti della Risonanza */
+#app{transition:transform .16s ease-out,filter .16s}
+body.gmir #app{transform:scaleX(-1)}
+body.gflp #app{transform:rotate(180deg)}
+body.gtl #app{transform:rotate(-3.5deg) skewX(4deg)}
+body.gtr #app{transform:rotate(3deg) skewX(-5deg)}
+body.gshk #app{animation:gshk .5s linear}
+@keyframes gshk{0%,100%{translate:0 0}15%{translate:-9px 4px}30%{translate:8px -5px}45%{translate:-6px 3px}60%{translate:5px -2px}80%{translate:-2px 1px}}
+body.gdrk #app{filter:brightness(.05) contrast(2)}
+.gtes{color:#6fd8ff;font-style:italic;text-shadow:0 0 8px rgba(80,190,255,.9),0 0 18px rgba(80,190,255,.5);letter-spacing:.02em}
+@media (prefers-reduced-motion:reduce){body.gmir #app,body.gflp #app,body.gtl #app,body.gtr #app{transform:none}}
+
+.msg.tele{border-color:#5fd6c6}.msg.tele .tq{font-style:italic;color:#bff5ec;margin:.3em 0 0}
+#tin{width:100%;box-sizing:border-box;background:#0d0b09;color:var(--tx,#efe3c2);border:1px solid #5fd6c6;padding:.55em .7em;font:inherit;font-style:italic;margin:.25em 0}
+.opt small.rv{border:0;padding:0;margin-left:.35em;display:inline}
+/* la chat dei Tesla */
+.tcb{position:relative;color:#7fe7d8!important;border-color:#2f6e66!important}
+.tcb .tcn{position:absolute;top:-6px;right:-6px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#c0392b;color:#fff;font:700 11px/17px var(--fm,monospace);font-style:normal;text-align:center;box-shadow:0 0 6px rgba(192,57,43,.8)}
+#tchat{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center;background:rgba(3,6,7,.62);backdrop-filter:blur(2px);animation:tcin .22s ease-out}
+@keyframes tcin{from{opacity:0}to{opacity:1}}
+.tcw{width:min(100%,540px);height:min(78dvh,620px);display:flex;flex-direction:column;background:linear-gradient(180deg,#0b1615,#070a0a);border:1px solid #2f6e66;border-bottom:0;box-shadow:0 -10px 40px rgba(0,0,0,.7),0 0 24px rgba(95,214,198,.18);animation:tcup .26s cubic-bezier(.2,.7,.3,1)}
+@keyframes tcup{from{transform:translateY(30px)}to{transform:none}}
+.tch{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:12px 12px 10px 14px;border-bottom:1px solid #1e3f3b}
+.tch b{display:block;font-family:var(--fd);letter-spacing:.06em;color:#7fe7d8;font-size:17px}
+.tch span{display:block;font-size:12px;color:#8aa9a4;margin-top:2px}
+.tcx{flex:none;width:38px;height:38px;border:1px solid #2f6e66;background:#0e1f1d;color:#bff5ec;font-size:18px;line-height:1;cursor:pointer}
+.tcl{flex:1;overflow-y:auto;padding:12px 12px 6px;display:flex;flex-direction:column;gap:8px;-webkit-overflow-scrolling:touch}
+.tcm{max-width:82%;align-self:flex-start;background:#102624;border:1px solid #1f4a45;padding:.4em .65em;overflow-wrap:anywhere}
+.tcm.me{align-self:flex-end;background:#16302d;border-color:#3d8a80}
+.tcm b{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#5fd6c6;margin-bottom:2px;font-family:var(--fm,monospace)}
+.tcm span{color:#e4f5f1;font-size:15px;line-height:1.35}
+.tce{margin:auto;color:#6f8f8a;font-style:italic;text-align:center}
+.tcf{display:flex;gap:8px;padding:10px 12px max(12px,env(safe-area-inset-bottom));border-top:1px solid #1e3f3b}
+.tcf input{flex:1;min-width:0;background:#060b0b;color:#e4f5f1;border:1px solid #2f6e66;padding:.6em .7em;font:inherit;font-size:16px}
+.tcf .b{flex:none}
+.tcb .tcn{position:static;display:inline-block;margin-left:6px;vertical-align:1px}
+
 </style>
 </head>
 <body>
@@ -394,7 +431,7 @@ const CHARS={
  Jazzista:{g:'m',d:'Trombettista del Blue Valve, ad Harlem. Quando suona, qualcuno canta con lui: sente le Voci prima di tutti.',
   ab:'Sinfonia delle Voci',ad:'Una volta per partita ascolta le Voci e scopre quanti impostori sono ancora vivi. Nessun nome.',kind:'free',once:1,fn:'Percezione'},
  Gemelli:{g:'p',d:'Fratello e sorella, cresciuti tra gli orologi del padre. Sul treno sedevano vicini, e qualcosa li lega ancora.',
-  ab:'Legame di sangue',ad:'Sono due giocatori. Nella prima notte si riconoscono in segreto, ma nessuno dei due sa da che parte stia l\'altro: uno può essere innocente e l\'altro un impostore.',kind:'passive',fn:'Riconoscimento'},
+  ab:'Legame di sangue',ad:'Sono due giocatori. Nella prima notte si riconoscono, ma nessuno dei due sa da che parte stia l\'altro. Se arrivano vivi entrambi alla fine, vincono insieme, qualunque squadra vinca. Una volta per partita ognuno può mandare all\'altro un messaggio segreto, che l\'altro legge la notte dopo.',kind:'twin',fn:'Telepatia'},
  Ladro:{g:'m',d:'Grimaldelli in tasca e guanti sottili. Sul treno ha alleggerito più di un passeggero.',
   ab:'Mani leste',ad:'Di notte ruba l\'abilità di un giocatore, senza sapere quale sia. La notte dopo la usa al posto suo, e il derubato resta senza. La fazione non cambia. Se nelle tasche non c\'era un\'abilità notturna, il furto va a vuoto.',kind:'steal',fn:'Furto'},
  Ipnotista:{g:'m',d:'Pendolo d\'oro e voce bassa. Nei teatri di Broadway faceva dormire le platee: ora vuole di più.',
@@ -419,8 +456,13 @@ const TACT={
  oscura:{n:'Oscuramento',d:'Il riepilogo non dirà chi si è salvato, né i furti, i blocchi, le benedizioni, le ipnosi e la Fonte anonima.',free:1}
 };
 /* ---- la Risonanza: ognuno ha la sua, da 0 a 100. A 100 Tesla prende il corpo: il giocatore diventa un impostore ---- */
+const TELEMAX=40, TCMAX=120;
 const RIS={start:10,night:5,death:5,onda:10,fuoco:35,bless:30,max:100};
-const RMODE={onda:{n:'Onda',d:'+'+RIS.onda+' di Risonanza a tutti i giocatori vivi.'},fuoco:{n:'Fuoco',d:'+'+RIS.fuoco+' di Risonanza a un giocatore solo.'}};
+const RMODE={onda:{n:'Onda'},fuoco:{n:'Fuoco'}};
+/* più Tesla ci sono, meno vale la Risonanza di ognuno: il valore scende con la radice quadrata del loro numero
+   (1 Tesla: 10/35 · 2: 7/25 · 3: 6/20 · 4: 5/18). Insieme restano più forti, ma non il doppio o il triplo */
+const rVal=n=>{ n=Math.max(1,n|0); return {onda:Math.round(RIS.onda/Math.sqrt(n)),fuoco:Math.round(RIS.fuoco/Math.sqrt(n))}; };
+const rDesc=(m,v)=>m==='onda'?'+'+v.onda+' di Risonanza a tutti i giocatori vivi.':'+'+v.fuoco+' di Risonanza a un giocatore solo.';
 /* quanta Risonanza riceve davvero un giocatore: gli impostori sono la sorgente, il Reverendo resiste */
 function risAdd(x,v){ const p=G.pl[x]; if(!p||!p.alive||p.imp)return 0; const d=p.c==='Reverendo'&&v>0?Math.ceil(v/2):v; p.ris=Math.max(0,Math.min(RIS.max,(p.ris||0)+d)); return d; }
 const risAll=v=>alive().forEach(x=>risAdd(x,v));
@@ -486,13 +528,14 @@ function winCheck(){
 /* ---- la notte ---- */
 function nightStart(){
  G.day++;
- G.night={ord:alive(),k:0,ab:{},kv:{},sp:null,rs:null};
+ G.night={ord:alive(),k:0,ab:{},kv:{},sp:null,rsv:{},nImp:impAlive().length};
  G.phase='night'; G.k=0;
 }
 /* cosa può fare il giocatore i con la sua abilità stanotte */
 function abAvail(i){
  const p=G.pl[i], C=CHARS[p.c];
  if(C.kind==='passive'||C.kind==='day')return false;
+ if(C.kind==='twin'){ const t=twinOf(i); return !p.used.tele&&t>=0&&G.pl[t].alive; }
  if(C.once&&p.used.ab)return false;
  if(C.uses&&(p.n||0)>=C.uses)return false;
  if(robbedBy(i)>=0)return false;
@@ -518,7 +561,7 @@ const stealTargets=i=>alive().filter(t=>t!==i);
 function abInfo(i){
  const p=G.pl[i], C=CHARS[p.c], P=x=>({i:x,name:nm(x)});
  const o={c:p.c,kind:C.kind,avail:abAvail(i),T:[],note:null};
- if(p.c==='Gemelli'){ const t=twinOf(i); o.twin=t>=0?nm(t):null; }
+ if(p.c==='Gemelli'){ const t=twinOf(i); o.twin=t>=0?nm(t):null; o.twinDead=t>=0&&!G.pl[t].alive; o.inbox=(G.tele||[]).filter(m=>m.to===i&&m.day<G.day).map(m=>m.t); o.sent=!!p.used.tele; }
  if(p.c==='Ipnotista')o.hyp=alive().filter(x=>x!==i&&G.pl[x].hyp).map(nm);
  if(C.uses)o.left=Math.max(0,C.uses-(p.n||0));
  if(p.c==='Infermiera'&&G.nurseLast[i]!=null&&G.pl[G.nurseLast[i]])o.nurseLast=nm(G.nurseLast[i]);
@@ -538,6 +581,12 @@ const spTargets=i=>alive().filter(t=>t!==i);
    Un impostore sceglie: votare la vittima, oppure usare la Risonanza (una sola per notte, per tutto il gruppo) */
 const risTargets=i=>killTargets(i);
 function nightAct(i,ch){
+ /* la Telepatia dei Gemelli: un messaggio di poche parole, una volta per partita */
+ if(ch&&ch.tele!=null&&String(ch.tele).trim()){
+  const p=G.pl[i], t=twinOf(i);
+  if(p.c!=='Gemelli'||p.used.tele||t<0||!G.pl[t].alive)return false;
+  ch=Object.assign({},ch); ch._tele=String(ch.tele).replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,TELEMAX);
+ }
  const N=G.night; if(!N||N.ord.indexOf(i)<0||N.ab[i]!==undefined)return false;
  const p=G.pl[i];
  let ab=null;
@@ -555,12 +604,11 @@ function nightAct(i,ch){
  }
  if(p.imp){
   if(ch.rs){
-   if(N.rs&&N.rs.by!==i)return false;
    if(!RMODE[ch.rs.m])return false;
    if(ch.rs.m==='fuoco'&&risTargets(i).indexOf(+ch.rs.t)<0)return false;
   } else if(ch.kill==null||killTargets(i).indexOf(+ch.kill)<0)return false;
-  if(ch.rs)N.rs={m:ch.rs.m,t:ch.rs.m==='fuoco'?+ch.rs.t:null,by:i};
-  else N.kv[i]=+ch.kill;
+  if(ch.rs){ N.rsv[i]={m:ch.rs.m,t:ch.rs.m==='fuoco'?+ch.rs.t:null}; delete N.kv[i]; }
+  else { N.kv[i]=+ch.kill; delete N.rsv[i]; }
   if(ch.sp&&!N.sp&&TACT[ch.sp.k]){
    const free=TACT[ch.sp.k].free;
    if(!free&&spTargets(i).indexOf(+ch.sp.t)<0)return false;
@@ -569,6 +617,7 @@ function nightAct(i,ch){
  }
  if(p.cor==='profeta'){ if(ch.conv==null||convTargets(i).indexOf(+ch.conv)<0)return false; N.cv=+ch.conv; }
  N.ab[i]=ab;
+ if(ch._tele){ (G.tele=G.tele||[]).push({from:i,to:twinOf(i),t:ch._tele,day:G.day}); p.used.tele=1; }
  return true;
 }
 const convTargets=i=>alive().filter(t=>t!==i);
@@ -611,9 +660,11 @@ function nightResolve(){
  if(sp&&sp.k==='traccia')fake[sp.t]=1;
  /* 5. la Risonanza: il Motore la alza a tutti ogni notte; gli impostori possono spingerla con l'Onda o con il Fuoco */
  G.rt=null; risAll(RIS.night);
- const rs=N.rs;
- if(rs&&rs.m==='onda')risAll(RIS.onda);
- if(rs&&rs.m==='fuoco'){ risAdd(rs.t,RIS.fuoco); G.rt=rs.t; }
+ /* ogni Tesla che usa la Risonanza la spinge con il valore scalato sul numero di Tesla vivi a inizio notte */
+ const RV=rVal(N.nImp||impAlive().length), rsv=N.rsv||{}, rsl=Object.keys(rsv).map(Number).filter(i=>P[i].imp);
+ const onda=rsl.some(i=>rsv[i].m==='onda');
+ rsl.forEach(i=>{ const r=rsv[i]; if(r.m==='onda')risAll(RV.onda); else { risAdd(r.t,RV.fuoco); G.rt=r.t; } });
+ const rs=rsl.length?{m:onda?'onda':'fuoco'}:null;
  /* 6. l'Infermiera (i suoi usi si consumano solo se è lei a proteggere) */
  by('Infermiera').forEach(i=>{ if(!ok(i))return; const t=X[i].t; prot[t]=i; G.nurseLast[i]=t; if(t===i)P[i].self++; if(!eff[i])P[i].n=(P[i].n||0)+1; });
  N.ord.filter(i=>role(i)==='Infermiera'&&!ok(i)).forEach(i=>{ G.nurseLast[i]=null; });
@@ -639,16 +690,16 @@ function nightResolve(){
   if(Object.keys(eff).some(i=>ok(+i)))rep.push(W(['Un potere rubato ha lavorato per qualcun altro, stanotte.','Un\'abilità ha cambiato padrone per una notte.']));
   if(nBlock)rep.push(nBlock>1?W(['Più di una persona è stata fermata nel buio: le loro abilità sono rimaste in tasca.','Alcuni di voi hanno trovato la strada sbarrata, e non hanno potuto agire.']):W(['Uno di voi ha trovato la strada sbarrata: la sua abilità è rimasta in tasca.','Una valvola chiusa al momento giusto: stanotte un\'abilità non ha funzionato.']));
  }
- if(rs&&rs.m==='onda')rep.push(W(['Un\'onda di Voci ha attraversato il rifugio: stanotte tutti avete sentito il ronzio.','Il Motore ha cantato più forte del solito: le Voci sono entrate in ogni testa.']));
+ if(onda)rep.push(W(['Un\'onda di Voci ha attraversato il rifugio: stanotte tutti avete sentito il ronzio.','Il Motore ha cantato più forte del solito: le Voci sono entrate in ogni testa.']));
  if(G.rt!=null)rep.push(W(['Le Voci hanno scelto una testa e ci hanno cantato dentro tutta la notte.','Una mente si sveglia piena di ronzii: le Voci l\'hanno visitata da vicino.']));
  /* indagini (dopo l'attacco: chi muore stanotte viene comunque esaminato) */
  const look=(t,truth)=>{ let r=truth||!!fake[t]; if(inv[t]!=null)r=!r; return r; };
  by('Professore').forEach(i=>{ if(!ok(i))return; const t=X[i].t; const r=look(t,P[t].imp);
   rep.push(r?W(['Una mente è stata osservata a lungo: presenta **un\'anomalia**.','Occhi attenti hanno studiato uno di voi: i suoi pensieri seguono un ritmo che non è il suo. **Anomalia.**']):W(['Una mente è stata osservata a lungo: **nessuna anomalia**.','Occhi attenti hanno studiato uno di voi: pensieri ordinati, riflessi normali. **Nessuna anomalia.**'])); });
- by('Detective').forEach(i=>{ if(!ok(i))return; const t=X[i].t; const acted=!!(N.ab[t]||(P[t].imp&&(N.kv[t]!=null||(rs&&rs.by===t)))||(P[t].cor==='profeta'&&N.cv!=null)); const r=look(t,acted);
+ by('Detective').forEach(i=>{ if(!ok(i))return; const t=X[i].t; const acted=!!(N.ab[t]||(P[t].imp&&(N.kv[t]!=null||rsv[t]))||(P[t].cor==='profeta'&&N.cv!=null)); const r=look(t,acted);
   rep.push(r?W(['Un\'ombra ne ha seguita un\'altra nei corridoi: la persona pedinata **ha lasciato il suo giaciglio**.','Passi silenziosi dietro passi silenziosi: chi era seguito, stanotte, **si è mosso**.']):W(['Un\'ombra ne ha seguita un\'altra fino all\'alba: la persona pedinata **non si è mossa**.','Chi era tenuto d\'occhio da vicino **è rimasto nel suo giaciglio** tutta la notte.'])); });
  by('Cronista').forEach(i=>{ if(!ok(i))return; const t=X[i].t; const v=new Set();
-  N.ord.forEach(x=>{ if(x===i||x===t)return; if((N.ab[x]&&N.ab[x].t===t)||(X[x]&&X[x].t===t))v.add(x); if(P[x].imp&&N.kv[x]===t)v.add(x); if(sp&&sp.by===x&&sp.t===t)v.add(x); if(rs&&rs.by===x&&rs.t===t)v.add(x); if(P[x].cor==='profeta'&&N.cv===t)v.add(x); });
+  N.ord.forEach(x=>{ if(x===i||x===t)return; if((N.ab[x]&&N.ab[x].t===t)||(X[x]&&X[x].t===t))v.add(x); if(P[x].imp&&N.kv[x]===t)v.add(x); if(sp&&sp.by===x&&sp.t===t)v.add(x); if(rsv[x]&&rsv[x].t===t)v.add(x); if(P[x].cor==='profeta'&&N.cv===t)v.add(x); });
   const nv=v.size, q=nv===0?'**non è passato nessuno**':nv===1?'è passata **una persona**':'sono passate **'+nv+' persone**';
   if(dark)rep.push('Un taccuino ha provato a contare i passi intorno a un giaciglio, ma il fumo ha cancellato tutto.');
   else rep.push(W(['Un taccuino ha contato i passi intorno a un giaciglio: stanotte da lì '+q+'.','Una fonte anonima ha sorvegliato un letto fino all\'alba: da lì '+q+'.'])); });
@@ -678,7 +729,7 @@ function nightResolve(){
  if(tras.length)rep.push(tras.length>1?'Stanotte **più di una persona** ha smesso di essere soltanto se stessa. Le Voci, adesso, hanno altri occhi tra voi.':W(['Stanotte **qualcuno** ha smesso di essere soltanto se stesso. Le Voci, adesso, hanno un paio d\'occhi in più tra voi.','Il Motore ha finito il suo lavoro su **uno di voi**: Tesla ha un corpo nuovo, e siede in mezzo a voi.']));
  risAvg();
  G.last={pub:rep,dead:dead};
- histNight({blocked,inv,fake,prot,k,dead,saved,dark,ok,rs,tras,eff,X,thefts});
+ histNight({blocked,inv,fake,prot,k,dead,saved,dark,ok,rsv,RV,tras,eff,X,thefts});
  G.log.push({day:G.day,dead:dead,saved:saved,sp:sp?sp.k:null,rs:rs?rs.m:null,tras:tras.length});
  G.night=null;
  return G.last;
@@ -739,6 +790,9 @@ function winners(){
   if(p.cor==='devoto'&&W==='imp')out.extra.push(i);
   if(p.cor==='profeta'&&W!=='fum'&&W!=='ipn'&&p.alive&&G.pl.filter(q=>q.conv&&q.alive).length>=2)out.extra.push(i);
  });
+ /* i Gemelli vivi entrambi alla fine vincono insieme, qualunque squadra vinca */
+ const tw=G.pl.map((p,i)=>i).filter(i=>G.pl[i].c==='Gemelli');
+ if(W&&tw.length===2&&tw.every(i=>G.pl[i].alive))out.twins=tw;
  return out;
 }
 
@@ -750,7 +804,7 @@ function histNight(o){
  N.ord.forEach(i=>{
   const p=P[i], a=N.ab[i];
   if(p.imp&&N.kv[i]!=null)H.push(`${who(i)} ha votato di uccidere ${nm(N.kv[i])}.`);
-  if(o.rs&&o.rs.by===i)H.push(`${who(i)} ha usato la Risonanza: ${o.rs.m==='onda'?'Onda su tutti':'Fuoco su '+nm(o.rs.t)}.`);
+  if(p.imp&&o.rsv&&o.rsv[i])H.push(`${who(i)} ha usato la Risonanza: ${o.rsv[i].m==='onda'?'Onda su tutti (+'+o.RV.onda+')':'Fuoco su '+nm(o.rsv[i].t)+' (+'+o.RV.fuoco+')'}.`);
   if(N.sp&&N.sp.by===i)H.push(`${who(i)} ha usato ${TACT[N.sp.k].n}${N.sp.t!=null?' su '+nm(N.sp.t):''}.`);
   if(p.cor==='profeta'&&N.cv!=null)H.push(`${who(i)} ha segnato ${nm(N.cv)} con il fumo.`);
   if(!a)return;
@@ -759,6 +813,7 @@ function histNight(o){
   if(p.c==='Ladro'){ const th=(o.thefts||[]).find(x=>x.by===i); H.push(`${who(i)} ha derubato ${nm(a.t)}${th?(th.ok?' e si è preso «'+CHARS[P[a.t].c].ab+'»':', ma nelle sue tasche non c\'era niente da usare'):''}${bl(i)}.`); return; }
   H.push(`${who(i)} ${verb(p.c,a.t)}${bl(i)}.`);
  });
+ (G.tele||[]).filter(m=>m.day===G.day).forEach(m=>H.push(`${who(m.from)} ha mandato un messaggio al gemello: «${m.t}».`));
  (o.tras||[]).forEach(x=>H.push(`⟁ ${nm(x)} ha raggiunto 100 di Risonanza: Tesla ha preso il suo corpo, ora è un impostore.`));
  if(o.k>=0)H.push(o.dead>=0?`☠ ${nm(o.dead)} è stato ucciso.`:`${nm(o.k)} è stato attaccato ma si è salvato (${o.saved==='prot'?'protetto':o.saved==='sab'?'sabotaggio':'istinto'}).`);
 }
@@ -932,13 +987,24 @@ const GL=(function(){
  }
  function sym(){ const s=document.createElement('div'); s.className='gsy'; document.body.appendChild(s); setTimeout(()=>s.remove(),700); }
  function jitter(){ document.querySelectorAll('.scr .opt').forEach(b=>{ b.style.transform='translate('+(Math.random()*6-3)+'px,'+(Math.random()*4-2)+'px)'; setTimeout(()=>{ b.style.transform=''; },320); }); }
+ /* effetti più forti: lo schermo si specchia, si ribalta, si inclina; una frase diventa la voce di Tesla, in blu */
+ const TQ=['Il corpo è solo un involucro.','Lasciami entrare.','La morte è un difetto della macchina.','Respira. Respira ancora.','Sei già mio.','Ogni voce torna al Motore.','Non sei più solo nella tua testa.','Centoquattro anni non bastano.','Il fumo ricorda il tuo nome.','Smetti di resistere.','Io sono già qui.','Chiudi gli occhi. Guarda con i miei.'];
+ function body(c,ms){ document.body.classList.add(c); setTimeout(()=>document.body.classList.remove(c),ms); }
+ function teslaLine(){
+  const els=[...document.querySelectorAll('.scr .txt p, .scr .mut, .scr .msg p, .scr .rep p, .scr .chap p, .scr .hd h1')].filter(e=>!e.closest('.selc')&&!e.dataset.tq&&e.offsetParent);
+  if(!els.length)return; const e=pick(els), html=e.innerHTML; e.dataset.tq=1;
+  e.innerHTML='<span class="gtes">'+pick(TQ)+'</span>';
+  setTimeout(()=>{ if(e.dataset.tq){ e.innerHTML=html; delete e.dataset.tq; } },2000+Math.random()*1600);
+ }
  function hit(){
   const L=level(); if(!L)return;
-  const fx=['tear','flick','scr'];
-  if(L>=.3)fx.push('whisper','scr','sym');
-  if(L>=.5)fx.push('face','tear');
-  if(L>=.65)fx.push('jitter','rgb');
-  const n=L>=.75?2:1;
+  const fx=['tear','flick','scr','tilt'];
+  if(L>=.2)fx.push('tesla');
+  if(L>=.3)fx.push('whisper','scr','sym','tesla','mirror');
+  if(L>=.5)fx.push('face','tear','shake','mirror');
+  if(L>=.6)fx.push('flip','jitter','rgb','tesla');
+  if(L>=.8)fx.push('flip','dark');
+  const n=L>=.85?3:L>=.6?2:1;
   for(let k=0;k<n;k++){
    const e=pick(fx);
    if(e==='tear')flash('gt',160+L*200);
@@ -949,6 +1015,12 @@ const GL=(function(){
    else if(e==='face')face();
    else if(e==='jitter')jitter();
    else if(e==='sym')sym();
+   else if(e==='tesla')teslaLine();
+   else if(e==='tilt')body(Math.random()<.5?'gtl':'gtr',420+L*500);
+   else if(e==='mirror')body('gmir',800+L*900);
+   else if(e==='flip')body('gflp',700+L*800);
+   else if(e==='shake')body('gshk',500);
+   else if(e==='dark')body('gdrk',260+L*200);
   }
  }
  function loop(){
@@ -956,7 +1028,7 @@ const GL=(function(){
   const L=level();
   document.body.classList.toggle('gl1',L>=.45); document.body.classList.toggle('gl2',L>=.75);
   if(!L)return;
-  const ms=(3000+Math.random()*9000)*(1-.72*L)+900;
+  const ms=(1500+Math.random()*5000)*(1-.7*L)+600;
   tm=setTimeout(()=>{ hit(); loop(); },ms);
  }
  /* i messaggi disturbati: alcune parole tremano tra il vero e il rumore */
@@ -1707,19 +1779,19 @@ const risBar=()=>{ const R=G.ris||0; return '<div class="risb'+(R>=30?' on':'')+
 const risMe=R=>'<div class="risb me'+(R>=30?' on':'')+(R>=70?' hi':'')+'">'+rsym(R)+'<span>La tua Risonanza</span><i><u style="width:'+R+'%"></u></i><b>'+R+'</b></div>';
 /* la scelta notturna degli impostori: la vittima, oppure la Risonanza (Onda o Fuoco). Serve sia sul telefono unico sia online */
 function killStep(o){
- const D=o.D, A=o.act, mode=D.mode||'kill', taken=!!(o.rs&&!o.rs.mine);
+ const D=o.D, A=o.act, mode=D.mode||'kill', v=o.rv;
  const g=(L,f,cur,lab)=>'<div class="opts'+(L.length>6?' c3':'')+'">'+L.map(x=>btn(lab?lab(x):esc(x.name),A,'opt'+(cur===x.i?' on':''),' data-f="'+f+'" data-v="'+x.i+'"')).join('')+'</div>';
  let b='<div class="mut sm">'+md(o.info)+'</div>';
- b+='<div class="seg mseg">'+btn('Uccidere',A,'sm'+(mode==='kill'?' on':''),' data-f="mode" data-v="kill"')+btn('Usare la Risonanza',A,'sm'+(mode!=='kill'?' on':''),' data-f="mode" data-v="ris"'+(taken?' disabled':''))+'</div>';
- if(taken)b+='<div class="mut sm">'+md('**'+o.rs.by+'** userà la Risonanza stanotte ('+(o.rs.m==='onda'?'Onda':'Fuoco su **'+o.rs.t+'**')+'): tu scegli la vittima.')+'</div>';
+ if(o.others&&o.others.length)b+='<div class="mut sm">'+md(o.others.join(' · '))+'</div>';
+ b+='<div class="seg mseg">'+btn('Uccidere',A,'sm'+(mode==='kill'?' on':''),' data-f="mode" data-v="kill"')+btn('Usare la Risonanza',A,'sm'+(mode!=='kill'?' on':''),' data-f="mode" data-v="ris"')+'</div>';
  let ok=false, sel=null;
- if(mode==='kill'||taken){ b+=g(o.killT,'kill',D.kill); ok=D.kill!=null; if(ok)sel=(o.killT.find(x=>x.i===D.kill)||{}).name; }
+ if(mode==='kill'){ b+=g(o.killT,'kill',D.kill); ok=D.kill!=null; if(ok)sel=(o.killT.find(x=>x.i===D.kill)||{}).name; }
  else {
-  b+='<div class="opts">'+['onda','fuoco'].map(k=>btn(RMODE[k].n+'<small>'+esc(RMODE[k].d)+'</small>',A,'opt'+(D.rsm===k?' on':''),' data-f="rsm" data-v="'+k+'"')).join('')+'</div>';
+  b+='<div class="opts">'+['onda','fuoco'].map(k=>btn(RMODE[k].n+'<small>'+esc(rDesc(k,v))+'</small>',A,'opt'+(D.rsm===k?' on':''),' data-f="rsm" data-v="'+k+'"')).join('')+'</div>';
   if(D.rsm==='fuoco')b+=g(o.risT,'rst',D.rst,x=>esc(x.name)+' <small class="rv">'+x.ris+'</small>');
   ok=D.rsm==='onda'||(D.rsm==='fuoco'&&D.rst!=null);
-  if(D.rsm==='onda')sel='Onda su tutti'; else if(ok)sel='Fuoco su '+(o.risT.find(x=>x.i===D.rst)||{}).name;
-  b+='<div class="mut sm">'+md(o.single?'Stanotte **non uccidi nessuno**: tutta la tua forza va nelle Voci. A 100 di Risonanza Tesla prende il corpo: diventa uno di voi.':'Stanotte non voti la vittima: la scelgono gli altri impostori. A 100 di Risonanza Tesla prende il corpo: diventa uno di voi.')+'</div>';
+  if(D.rsm==='onda')sel='Onda su tutti (+'+v.onda+')'; else if(ok)sel='Fuoco su '+(o.risT.find(x=>x.i===D.rst)||{}).name+' (+'+v.fuoco+')';
+  b+='<div class="mut sm">'+md((o.single?'Stanotte **non uccidi nessuno**: tutta la tua forza va nelle Voci.':'Stanotte non voti la vittima. Se nessuno di voi la vota, non muore nessuno. Con '+o.n+' Tesla vivi la Risonanza di ognuno vale meno.')+' A 100 Tesla prende il corpo: diventa uno di voi.')+'</div>';
  }
  if(sel)b+='<div class="selc">Scelta: <b>'+esc(sel)+'</b></div>';
  return {b:b,ok:ok};
@@ -1729,11 +1801,18 @@ function abStep(inf,D,A,meI,usedRed){
  const C=CHARS[inf.c], M=t=>'<div class="msg">'+md(t)+'</div>';
  let b='<div class="mut sm">'+esc(C.ad)+'</div>', ok=true;
  const g=(L,f,cur,none)=>'<div class="opts'+(L.length+(none?1:0)>5?' c3':'')+'">'+(none?btn('Non usarla',A,'opt'+(cur==null?' on':''),' data-f="'+f+'" data-v=""'):'')+L.map(x=>btn(esc(x.i===meI?x.name+' (tu)':x.name)+(x.ab?'<small>'+esc(x.ab)+'</small>':''),A,'opt'+(cur===x.i?' on':''),' data-f="'+f+'" data-v="'+x.i+'"')).join('')+'</div>';
- if(inf.c==='Gemelli')b+=M(inf.twin?'Il tuo gemello è **'+inf.twin+'**. Non sai da che parte stia: potrebbe essere un impostore.':'*Il tuo gemello non è più tra voi.*');
+ if(inf.c==='Gemelli'){
+  b+=M(inf.twin&&!inf.twinDead?'Il tuo gemello è **'+inf.twin+'**. Non sai da che parte stia: potrebbe essere un impostore. Se arrivate vivi entrambi alla fine, vincete insieme.':'*Il tuo gemello non è più tra voi: il patto è spezzato.*');
+  (inf.inbox||[]).forEach(t=>{ b+='<div class="msg tele">'+md('Un pensiero di **'+inf.twin+'** ti attraversa la testa:')+'<p class="tq">«'+esc(t)+'»</p></div>'; });
+ }
  if(inf.c==='Ipnotista')b+='<div class="mut sm">'+md(inf.hyp&&inf.hyp.length?'Già ipnotizzati e vivi: **'+inf.hyp.join(', ')+'**.':'Non hai ancora ipnotizzato nessuno di quelli ancora vivi.')+'</div>';
  if(inf.left!=null&&inf.left>0)b+='<div class="mut sm">'+md('Protezioni rimaste: **'+inf.left+'**.')+'</div>';
  let sel=null;
- if(inf.kind==='passive'){ if(inf.c==='Reduce')b+=M(usedRed?'*Il tuo istinto ti ha già salvato una volta. Non succederà di nuovo.*':'*Non devi fare niente: se stanotte ti attaccano, il tuo istinto scatta da solo.*'); }
+ if(inf.kind==='twin'){
+  if(inf.avail)b+='<div class="k">Telepatia · una volta per partita (facoltativa)</div><input id="tin" class="vin" maxlength="'+TELEMAX+'" placeholder="Un messaggio per '+esc(inf.twin||'')+'…" value="'+esc(D.tele||'')+'" autocomplete="off"><div class="mut sm">Lo leggerà al suo turno della notte dopo.</div>';
+  else if(inf.sent)b+=M('*Hai già mandato il tuo messaggio telepatico.*');
+ }
+ else if(inf.kind==='passive'){ if(inf.c==='Reduce')b+=M(usedRed?'*Il tuo istinto ti ha già salvato una volta. Non succederà di nuovo.*':'*Non devi fare niente: se stanotte ti attaccano, il tuo istinto scatta da solo.*'); }
  else if(inf.kind==='day')b+=M(inf.used?'*Hai già usato la tua abilità in questa partita.*':'*Di notte non devi fare niente: la tua abilità si usa di giorno, durante il voto segreto.*');
  else if(!inf.avail)b+=M(inf.note==='robbed'?'*Stanotte le tue tasche sono vuote: qualcuno ti ha rubato l\'abilità. Domani tornerà tua.*':inf.left===0?'*Hai finito le tue protezioni.*':'*Hai già usato la tua abilità in questa partita.*');
  else if(inf.kind==='free'){ b+='<div class="opts">'+btn('Non usarla stanotte',A,'opt'+(D.ab==null?' on':''),' data-f="ab" data-v=""')+btn('Usarla stanotte',A,'opt'+(D.ab===-2?' on':''),' data-f="ab" data-v="-2"')+'</div>'; }
@@ -1764,6 +1843,46 @@ function voteExtra(vi,D,A){
  if(vi.med)b+='<div class="k">La Trattativa · una volta per partita</div><div class="opts">'+btn('Lascia decidere il voto',A,'opt'+(!D.med?' on':''),' data-f="med" data-v=""')+btn('Annulla l\'eliminazione di oggi',A,'opt'+(D.med?' on':''),' data-f="med" data-v="1"')+'</div>';
  return b;
 }
+/* ---------- la chat dei Tesla: una finestra sopra il gioco, con la X in alto a destra ----------
+   Online è sempre aperta, di notte e di giorno, e il server la manda solo agli impostori.
+   Sul telefono unico si usa nei turni segreti della notte: ogni Tesla lascia biglietti per gli altri. */
+const TC={open:false,seen:{}};
+function tcSrc(){
+ if(U.scr==='og'&&typeof ONL!=='undefined')return ONL.tc();
+ if(U.scr!=='game'||!G||G.phase!=='night'||!U.open||!G.night)return null;
+ const i=G.night.ord[G.night.k], p=G.pl[i]; if(!p||!p.imp||!p.alive)return null;
+ return {key:'off:'+i,title:'I biglietti dei Tesla',sub:'Restano qui per i prossimi Tesla che prendono il telefono.',
+  list:(G.notes||[]).map(x=>({name:nm(x.i),t:x.t,mine:x.i===i,day:x.day})),
+  send:t=>{ (G.notes=G.notes||[]).push({i:i,t:t,day:G.day}); if(G.notes.length>120)G.notes.shift(); save(); tcDraw(); }};
+}
+function tcBtn(){
+ const s=tcSrc(); if(!s)return '';
+ const n=s.list.length-(TC.seen[s.key]||0);
+ return btn('Chat Tesla'+(n>0&&!TC.open?'<i class="tcn">'+n+'</i>':''),'tc_open','sm ghost tcb');
+}
+function tcClose(){ TC.open=false; const e=$('#tchat'); if(e)e.remove(); render(); }
+function tcDraw(){
+ const s=tcSrc();
+ let e=$('#tchat');
+ if(!TC.open||!s){ if(e)e.remove(); TC.open=false; return; }
+ if(!e){
+  e=document.createElement('div'); e.id='tchat';
+  e.innerHTML='<div class="tcw" role="dialog" aria-label="Chat dei Tesla"><div class="tch"><div><b></b><span></span></div><button type="button" class="tcx" data-tc="x" aria-label="Chiudi">✕</button></div><div class="tcl"></div><div class="tcf"><input id="tci" maxlength="'+TCMAX+'" placeholder="Scrivi agli altri Tesla…" autocomplete="off"><button type="button" class="b sm" data-tc="send">Invia</button></div></div>';
+  document.body.appendChild(e);
+ }
+ e.querySelector('.tch b').textContent=s.title; e.querySelector('.tch span').textContent=s.sub;
+ const box=e.querySelector('.tcl'), atEnd=box.scrollHeight-box.scrollTop-box.clientHeight<40;
+ box.innerHTML=s.list.length?s.list.map(m=>'<div class="tcm'+(m.mine?' me':'')+'"><b>'+esc(m.mine?m.name+' (tu)':m.name)+'</b><span>'+esc(m.t)+'</span></div>').join(''):'<div class="tce">Nessun messaggio. Le Voci aspettano che parliate.</div>';
+ if(atEnd||!TC.drawn)box.scrollTop=box.scrollHeight;
+ TC.drawn=true; TC.seen[s.key]=s.list.length;
+}
+function tcSend(){
+ const s=tcSrc(), inp=$('#tci'); if(!s||!inp)return;
+ const t=inp.value.replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,TCMAX); if(!t)return;
+ inp.value=''; s.send(t); inp.focus();
+}
+document.addEventListener('click',e=>{ const b=e.target.closest('[data-tc]'); if(!b)return; if(b.dataset.tc==='x')tcClose(); else tcSend(); });
+document.addEventListener('keydown',e=>{ if(e.target&&e.target.id==='tci'&&e.key==='Enter'){ e.preventDefault(); tcSend(); } });
 const trasMsg=mt=>quote('Nikola Tesla',A.bust.tessar_young.u,'Finalmente un corpo nuovo. Benvenuto.')+'<div class="txt">'+md('Stanotte la tua Risonanza ha raggiunto **100**. Le Voci hanno smesso di sussurrare: adesso parlano con la tua bocca. **Sei diventato un impostore.** '+mt)+'</div>';
 const pager=(n,i)=>n>1?'<div class="dots">'+Array.from({length:n},(x,k)=>'<i'+(k===i?' class="on"':'')+'></i>').join('')+'</div>':'';
 
@@ -1884,7 +2003,8 @@ function sNight(){
   const kv=Object.keys(N.kv).map(Number).filter(x=>x!==i);
   const r=killStep({act:'sel',D:D,info:mates(i)+(kv.length?' '+kv.map(x=>nm(x)+' ha scelto **'+nm(N.kv[x])+'**').join(' · '):''),
    killT:killTargets(i).map(x=>({i:x,name:nm(x)})),risT:risTargets(i).map(x=>({i:x,name:nm(x),ris:G.pl[x].ris||0})),
-   rs:N.rs?{mine:N.rs.by===i,by:nm(N.rs.by),m:N.rs.m,t:N.rs.t!=null?nm(N.rs.t):''}:null,single:impAlive().length===1});
+   others:Object.keys(N.rsv).map(Number).filter(x=>x!==i).map(x=>nm(x)+' userà '+(N.rsv[x].m==='onda'?'l\'**Onda**':'il **Fuoco** su **'+nm(N.rsv[x].t)+'**')),
+   rv:rVal(N.nImp),n:N.nImp,single:N.nImp===1});
   b+=r.b; ok=r.ok;
  } else if(s==='conv'){
   t='Il segno del fumo';
@@ -1951,6 +2071,7 @@ function sEnd(){
 Da qualche parte, sotto la città, un vecchio collegato ai cavi ride con lui. La partita finisce qui.`
    :ipn?END_TX.ipn.x.replace('NAME',nm(G.pl.findIndex(p=>p.c==='Ipnotista'))):END_TX[inn?'inn':'imp'].x;
   if(ex.length)x+=`\n\nVince anche ${ex.join(' e ')}.`;
+  if(Wn.twins)x+=`\n\nI Gemelli **${nm(Wn.twins[0])}** e **${nm(Wn.twins[1])}** arrivano vivi entrambi: **vincono insieme**.`;
   const b=(inn?'':fum?quote(CORR.fumatore.n,A.cor.fumatore,'Grazie. Era tutto quello che volevo.'):ipn?quote('L\'Ipnotista',por('Ipnotista'),'Dormite. Adesso siete miei.'):quote('Nikola Tesla',A.bust.tessar_young.u,'Grazie. Non avrei potuto farlo senza di voi.'))+'<div class="txt">'+md(x)+'</div>';
   return {a:inn?'fin_inn':fum?'fin_fum':ipn?'fin_prof':'fin_imp',c:inn?'':'nv',h:head(fum?ttl:ipn?END_TX.ipn.t:END_TX[inn?'inn':'imp'].t,fum?'Fine della partita':ttl),b:b,f:plq('Chi era chi','pn')};
  }
@@ -1980,11 +2101,12 @@ function render(){
  if(r.full){ document.body.className='m-comic'; app.innerHTML='<div class="top"><span class="brand">BLACKSTEAM: BARATHRUM</span><span>'+(typeof MUS!=='undefined'?btn(MUS.lbl(),'mus','sm ghost'):'')+'</span></div>'+r.full; setPhaseBg(bk); try{ if(typeof MUS!=='undefined')MUS.sync(); }catch(e){} try{ GL.refresh(); }catch(e){} return; }
  document.body.className=(U.scr==='title'?'m-title':(U.scr==='game'||U.scr==='og')?'m-game':'m-sub')+(r.c?' '+r.c:'')+(bk?' phb':'');
  const mus=typeof MUS!=='undefined'?btn(MUS.lbl(),'mus','sm ghost'):'';
- let h=(U.scr==='title'?'<div class="top tt"><span></span>'+mus+'</div>':'<div class="top"><span class="brand">BLACKSTEAM: BARATHRUM</span><span>'+mus+((U.scr==='game'||U.scr==='og')?btn('Menu','menu','sm ghost'):'')+(U.scr==='og'||U.scr==='lobby'?'<i class="cdot'+(ONL.O.conn?' on':'')+'" title="connessione"></i>':'')+'</span></div>')+
+ let h=(U.scr==='title'?'<div class="top tt"><span></span>'+mus+'</div>':'<div class="top"><span class="brand">BLACKSTEAM: BARATHRUM</span><span>'+tcBtn()+mus+((U.scr==='game'||U.scr==='og')?btn('Menu','menu','sm ghost'):'')+(U.scr==='og'||U.scr==='lobby'?'<i class="cdot'+(ONL.O.conn?' on':'')+'" title="connessione"></i>':'')+'</span></div>')+
   '<div class="scr">'+(/death/.test(r.c||'')?'<i class="dsm d1"></i><i class="dsm d2"></i>':'')+(r.a?art(r.a):'')+(r.h||'')+'<div class="bd">'+(r.b||'')+'</div><div class="ft">'+(r.f||'')+'</div></div>';
  if(U.menu)h+='<div class="modal"><div class="mbox">'+head('Menu','Partita in corso')+btn('Regole','m_rules','sec plq2')+btn('I personaggi','m_chars','sec plq2')+(U.scr==='og'?btn('Esci dalla partita online','o_leave','ghost'):btn(U.quit?'Conferma: abbandona':'Abbandona la partita','m_quit','ghost'))+plq('Chiudi','m_close')+'</div></div>';
  app.innerHTML=h;
  setPhaseBg(bk);
+ if(TC.open)tcDraw();
  if(U.flip){ const fc=U.flip; U.flip=0; flipShow(fc); const c=$('.scr .card'); if(c)c.classList.add('flipin'); }
  fit();
  try{ if(typeof MUS!=='undefined')MUS.sync(); }catch(e){}
@@ -2080,14 +2202,15 @@ function act(d){
  const a=d.a;
  if(a==='online'||a.slice(0,2)==='o_'){ if(a==='o_leave')U.menu=false; ONL.act(d); return; }
  if(a==='mus'){ if(typeof MUS!=='undefined')MUS.cycle(); return; }
+ if(a==='tc_open'){ TC.open=true; TC.drawn=false; return; }
  if(a==='new'){ const sv=U.set; U.set={n:sv?sv.n:5,names:sv?sv.names:[],imp:sv?sv.imp:1,vote:sv?sv.vote:'segreto',timer:sv?sv.timer:180,cor:sv?sv.cor:'caso'}; U.scr='setup'; return; }
  if(a==='resume'){ const s=loadSave(); if(s){ G=s; if(G.phase==='morning')G.phase='day'; U.scr='game'; U.open=false; U.d={}; U.ns=0; U.pg=0; resetTimer(); } return; }
  if(a==='splash_go'){ U.scr='title'; return; }
  if(a==='chars'||a==='rules'||a==='lore'){ U.back=U.scr; U.scr=a; U.pg=0; return; }
  if(a==='back'){ U.scr=U.back||'title'; U.pg=0; return; }
  if(a==='title'){ U.scr='title'; U.pg=0; return; }
- if(a==='gp'){ U.gi=(U.gi+11)%12; return; }
- if(a==='gn'){ U.gi=(U.gi+1)%12; return; }
+ if(a==='gp'){ const n=CHAR_ORDER.length+2; U.gi=(U.gi+n-1)%n; return; }
+ if(a==='gn'){ const n=CHAR_ORDER.length+2; U.gi=(U.gi+1)%n; return; }
  if(a==='pn'){ U.pg++; if(G&&G.phase==='intro'&&COMIC[U.pg]&&COMIC[U.pg].fx==='shake')boom(); return; }
  if(a==='pp'){ U.pg=Math.max(0,U.pg-1); return; }
  if(a==='menu'){ U.menu=true; U.quit=false; return; }
@@ -2125,8 +2248,8 @@ function act(d){
  else if(a==='done'&&G.phase==='deal'){ U.open=false; G.k++; if(G.k>=G.pl.length)nightStart(); }
  else if(a==='night_ok'&&G.phase==='night'){
   const N=G.night, i=N.ord[N.k], D=U.d, p=G.pl[i];
-  const ch={ab:D.ab==null?null:{t:D.ab,t2:D.ab2}};
-  if(p.imp){ if((D.mode||'kill')!=='kill'&&!(N.rs&&N.rs.by!==i))ch.rs={m:D.rsm,t:D.rst}; else ch.kill=D.kill; if(D.sp&&!N.sp)ch.sp={k:D.sp,t:D.spt}; }
+  const ch={ab:D.ab==null?null:{t:D.ab,t2:D.ab2}}; if(p.c==='Gemelli'&&D.tele&&D.tele.trim())ch.tele=D.tele;
+  if(p.imp){ if((D.mode||'kill')!=='kill')ch.rs={m:D.rsm,t:D.rst}; else ch.kill=D.kill; if(D.sp&&!N.sp)ch.sp={k:D.sp,t:D.spt}; }
   if(p.cor==='profeta')ch.conv=D.conv;
   if(!nightAct(i,ch))return;
   U.open=false; U.d={}; U.ns=0; N.k++;
@@ -2166,7 +2289,7 @@ function tick(){
  if(!U.tr||!G||G.phase!=='day')return;
  U.tm=setTimeout(()=>{ U.tl--; const el=$('#tmv'); if(el)el.textContent=fmtT(U.tl); if(U.tl<=0){ U.tr=false; sfx('signal'); try{ navigator.vibrate&&navigator.vibrate([200,100,200]); }catch(e){} render(); return; } tick(); },1000);
 }
-document.addEventListener('input',e=>{ const t=e.target; if(t.id==='vin'){ const c=$('#vct'); if(c)c.textContent=t.value.length+' / '+VMAX; } if(t.classList&&t.classList.contains('nm')&&U.set)U.set.names[+t.dataset.i]=t.value; });
+document.addEventListener('input',e=>{ const t=e.target; if(t.id==='tin'){ if(U.scr==='og'&&typeof ONL!=='undefined')ONL.setD('tele',t.value); else if(U.d)U.d.tele=t.value; } if(t.id==='vin'){ const c=$('#vct'); if(c)c.textContent=t.value.length+' / '+VMAX; } if(t.classList&&t.classList.contains('nm')&&U.set)U.set.names[+t.dataset.i]=t.value; });
 /* pulsanti a placca: si abbassano, si illuminano e sbuffano vapore prima di eseguire */
 function puff(b){
  ['plg','plt','pls l','pls r','pls b l','pls b r'].forEach(c=>{ const s=document.createElement('i'); s.className=c; b.appendChild(s); setTimeout(()=>s.remove(),800); });
@@ -2345,7 +2468,7 @@ const ONL=(function(){
   if(O.ns===0&&m.tras!=null&&m.tras===G.day-1)b+=trasMsg(mates());
   if(s==='kill'){
    t='La notte di Tesla';
-   const r=killStep({act:'o_sel',D:D,info:mates()+(o.kv.length?' '+o.kv.map(x=>x.by+' ha scelto **'+x.t+'**').join(' · '):''),killT:o.killT,risT:o.risT,rs:o.rs,single:o.single});
+   const r=killStep({act:'o_sel',D:D,info:mates()+(o.kv.length?' '+o.kv.map(x=>x.by+' ha scelto **'+x.t+'**').join(' · '):''),killT:o.killT,risT:o.risT,others:(o.rsl||[]).map(x=>x.by+' userà '+(x.m==='onda'?'l\'**Onda**':'il **Fuoco** su **'+x.t+'**')),rv:o.rv,n:o.nImp,single:o.single});
    b+=r.b; ok=r.ok;
   } else if(s==='conv'){
    t='Il segno del fumo';
@@ -2388,6 +2511,7 @@ const ONL=(function(){
    let x=fum?`Il voto è stato unanime, o quasi. **${E.fum}** si alza, sorride, e lascia la sala d'attesa ridendo piano. Era quello che voleva: il Nerofondo gli aveva promesso una condanna, e voi gliel'avete data.`
     :ipn?END_TX.ipn.x.replace('NAME',E.ipn||'L\'Ipnotista'):END_TX[inn?'inn':'imp'].x;
    if(E.extra.length)x+='\n\nVince anche '+E.extra.map(e=>`**${e.name}**, ${CORR[e.cor].n.replace(/^Il /,'il ')}`).join(' e ')+'.';
+   if(E.twins)x+=`\n\nI Gemelli **${E.twins[0]}** e **${E.twins[1]}** arrivano vivi entrambi: **vincono insieme**.`;
    return {a:inn?'fin_inn':fum?'fin_fum':ipn?'fin_prof':'fin_imp',c:inn?'':'nv',h:head(fum?ttl:ipn?END_TX.ipn.t:END_TX[inn?'inn':'imp'].t,fum?'Fine della partita':ttl),b:(inn?'':fum?quote(CORR.fumatore.n,A.cor.fumatore,'Grazie. Era tutto quello che volevo.'):ipn?quote('L\'Ipnotista',por('Ipnotista'),'Dormite. Adesso siete miei.'):quote('Nikola Tesla',A.bust.tessar_young.u,'Grazie. Non avrei potuto farlo senza di voi.'))+'<div class="txt">'+md(x)+'</div>',f:plq('Chi era chi','o_pn')};
   }
   if(O.pg===2){
@@ -2433,7 +2557,7 @@ const ONL=(function(){
   if(a==='o_sel'){ const v=d.v===''?null:(['sp','mode','rsm'].includes(d.f)?d.v:+d.v); O.d[d.f]=v; if(d.f==='sp')O.d.spt=null; if(d.f==='rsm')O.d.rst=null; if(d.f==='ab')O.d.ab2=null; return; }
   if(a==='o_nsn'){ O.ns++; return; }
   if(a==='o_nsb'){ O.ns=Math.max(0,O.ns-1); return; }
-  if(a==='o_night'){ const D=O.d, x={a:'night',ab:D.ab==null?null:D.ab,ab2:D.ab2==null?null:D.ab2}; if(m.imp){ const o=G.night.o; if((D.mode||'kill')!=='kill'&&!(o.rs&&!o.rs.mine)){ x.rs=D.rsm; x.rst=D.rst; } else x.kill=D.kill; if(D.sp&&!o.sp){ x.sp=D.sp; x.spt=D.spt; } } if(m.cor==='profeta')x.conv=D.conv; send(x,r=>{ if(r.ok){ O.d={}; O.ns=0; } }); return; }
+  if(a==='o_night'){ const D=O.d, x={a:'night',ab:D.ab==null?null:D.ab,ab2:D.ab2==null?null:D.ab2,tele:D.tele&&D.tele.trim()?D.tele:null}; if(m.imp){ const o=G.night.o; if((D.mode||'kill')!=='kill'){ x.rs=D.rsm; x.rst=D.rst; } else x.kill=D.kill; if(D.sp&&!o.sp){ x.sp=D.sp; x.spt=D.spt; } } if(m.cor==='profeta')x.conv=D.conv; send(x,r=>{ if(r.ok){ O.d={}; O.ns=0; } }); return; }
   if(a==='o_vote'){ send({a:'vote',t:O.d.vt,dbl:O.d.dbl==null?null:O.d.dbl,med:!!O.d.med},r=>{ if(r.ok)O.d={}; }); return; }
   if(a==='o_voice'){ send({a:'voice'}); return; }
   if(a==='o_vo'){ const v=+d.v; if(v===-3&&!G.vt.cands){ O.d={tm:1,ties:[]}; return; } send({a:'vo',v:v}); return; }
@@ -2463,6 +2587,11 @@ const ONL=(function(){
   gl(){ const G=g(); if(U.scr!=='og'||!G||G.winner||['intro','deal','end'].includes(G.phase))return 0; const m=me(); if(m&&m.imp)return 0; if(m&&m.alive)return GL.lvOf(m.ris||0); return GL.lvOf(G.ris||0)*.5; },
   dead(){ const G=g(); return G?G.pl.filter(p=>!p.alive).map(p=>p.name):[]; },
   bgKey(){ const G=g(); if(!G)return null; return phKey(G.phase,G.vres&&G.vres.kind,G.end&&G.end.winner,!!(G.end&&G.end.extra&&G.end.extra.some(e=>e.cor==='profeta')),O.pg); },
+  setD(k,v){ O.d[k]=v; },
+  /* la chat dei Tesla online: la lista arriva dal server solo agli impostori */
+  tc(){ const G=g(), m=me(); if(!G||!m||!m.imp||!G.tchat||G.phase==='end'||G.phase==='intro'||G.winner)return null;
+   return {key:'on:'+(O.v&&O.v.code),title:'Il Coro di Tesla',sub:m.alive?'Lo vedete solo voi, di giorno e di notte.':'Sei fuori dalla partita: puoi solo leggere.',
+    list:G.tchat, send:t=>{ if(!m.alive){ O.err='Sei fuori dalla partita.'; return; } send({a:'tchat',t:t},()=>{}); }}; },
   voices(){ const G=g(); return U.scr==='og'&&G?G.voices.map(t=>({t:t})):[]; },
   showVoices(){ const G=g(); return U.scr==='og'&&G&&['dawn','day','verdict','vote','night'].includes(G.phase)&&!(G.lw&&G.lw.me); },
   mus(){ const G=g(); if(!G)return ['noir',0]; const ph=G.phase; return ph==='intro'?['prologo',0]:ph==='deal'?['act3',0]:ph==='night'?['void',0]:ph==='dawn'?['dawn',0]:ph==='day'?['noir',0]:(ph==='vote'||ph==='verdict')?['act2',0]:ph==='end'?(G.end&&G.end.winner==='inn'?['ninna',0]:['fabbrica',0]):['act1',0]; }};
