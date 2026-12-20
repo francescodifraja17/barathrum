@@ -99,7 +99,10 @@ function newMatch(names,nImp,opt){
  G={v:1,day:0,phase:'deal',k:0,
   pl:names.map((nm,i)=>({name:nm,c:chars[i],imp:imp.indexOf(i)>=0,alive:true,out:null,used:{},self:0,n:0,cor:null,conv:false,ris:RIS.start,tras:null,hyp:false,steal:0})),
   vote:(opt&&opt.vote)||'segreto',timer:(opt&&opt.timer)||180,
-  night:null,last:null,log:[],winner:null,nurseLast:{},tiebreak:null,ris:RIS.start,rt:null,voices:[],hist:[],blk:null,med:null};
+  night:null,last:null,log:[],winner:null,nurseLast:{},tiebreak:null,ris:RIS.start,rt:null,voices:[],hist:[],blk:null,med:null,
+  vasOn:!(opt&&opt.vas===false),vasUsed:false,duel:null,wk:null,wkDone:false};
+ /* il Vascello: uno degli impostori è il corpo principale di Tesla */
+ if(G.vasOn&&imp.length)G.pl[pick(imp)].vas=true;
  /* il Corrotto compare a caso (o sempre, o mai), da 5 giocatori in su */
  const cm=(opt&&opt.cor)||'caso';
  if(n>=5&&(cm==='sempre'||(cm==='caso'&&Math.random()<.6))){ const inn=G.pl.map((p,i)=>i).filter(i=>!G.pl[i].imp&&!CHARS[G.pl[i].c].solo); G.pl[pick(inn)].cor=pick(COR_KEYS); }
@@ -125,7 +128,7 @@ function winCheck(){
 /* ---- la notte ---- */
 function nightStart(){
  G.day++;
- G.night={ord:alive(),k:0,ab:{},kv:{},sp:null,rsv:{},nImp:impAlive().length};
+ G.night={ord:alive(),k:0,ab:{},kv:{},sp:null,rsv:{},nImp:impAlive().length,eord:ecoOrd(),ek:0,eco:{}};
  G.phase='night'; G.k=0;
 }
 /* cosa può fare il giocatore i con la sua abilità stanotte */
@@ -258,6 +261,9 @@ function nightResolve(){
  /* 5. la Risonanza: il Motore la alza a tutti ogni notte; gli impostori possono spingerla con l'Onda o con il Fuoco */
  G.rt=null; risAll(RIS.night);
  /* ogni Tesla che usa la Risonanza la spinge con il valore scalato sul numero di Tesla vivi a inizio notte */
+ /* gli Eco: i morti spingono la Risonanza dei vivi */
+ const eco=N.eco||{};
+ Object.keys(eco).forEach(e=>{ const c=eco[e]; if(c.k==='nebbia'&&P[c.t]&&P[c.t].alive)risAdd(c.t,ECO.ris); });
  const RV=rVal(N.nImp||impAlive().length), rsv=N.rsv||{}, rsl=Object.keys(rsv).map(Number).filter(i=>P[i].imp);
  const onda=rsl.some(i=>rsv[i].m==='onda');
  rsl.forEach(i=>{ const r=rsv[i]; if(r.m==='onda')risAll(RV.onda); else { risAdd(r.t,RV.fuoco); G.rt=r.t; } });
@@ -318,6 +324,8 @@ function nightResolve(){
  /* il Fotografo legge la Risonanza esatta, a fine notte */
  by('Fotografo').forEach(i=>{ if(!ok(i))return; const t=X[i].t; const r=P[t].imp?0:(P[t].ris||0);
   rep.push(W(['Una lastra impressionata nel buio mostra un alone intorno a una testa: Risonanza **'+r+'**.','Un lampo di magnesio, poi la lastra si sviluppa da sola: qualcuno ha **'+r+'** di Risonanza.'])); });
+ /* il falso indizio di un Eco si mescola alle righe vere */
+ if(Object.keys(eco).some(e=>eco[e].k==='falso')){ const f=pick(ECO.fake); const at=1+Math.floor(Math.random()*rep.length); rep.splice(Math.max(1,at),0,f); }
  /* le abilità «una volta per partita» si consumano se hanno funzionato (quelle rubate non consumano nulla) */
  N.ord.forEach(i=>{ if(ok(i)&&!eff[i]&&CHARS[P[i].c].once)P[i].used.ab=1; });
  /* a 100 Tesla prende il corpo: il giocatore diventa un impostore */
@@ -326,7 +334,7 @@ function nightResolve(){
  if(tras.length)rep.push(tras.length>1?'Stanotte **più di una persona** ha smesso di essere soltanto se stessa. Le Voci, adesso, hanno altri occhi tra voi.':W(['Stanotte **qualcuno** ha smesso di essere soltanto se stesso. Le Voci, adesso, hanno un paio d\'occhi in più tra voi.','Il Motore ha finito il suo lavoro su **uno di voi**: Tesla ha un corpo nuovo, e siede in mezzo a voi.']));
  risAvg();
  G.last={pub:rep,dead:dead};
- histNight({blocked,inv,fake,prot,k,dead,saved,dark,ok,rsv,RV,tras,eff,X,thefts});
+ histNight({blocked,inv,fake,prot,k,dead,saved,dark,ok,rsv,RV,tras,eff,X,thefts,eco});
  G.log.push({day:G.day,dead:dead,saved:saved,sp:sp?sp.k:null,rs:rs?rs.m:null,tras:tras.length});
  G.night=null;
  return G.last;
@@ -376,7 +384,7 @@ function voteApply(res){
  /* la grazia del Mediatore: l'eliminazione di oggi non avviene */
  if(res.kind==='out'&&medToday()){ const m=G.med.by; res.kind='saved'; res.saved=res.out; res.out=-1; G.pl[m].used.ab=1; G.med=null; res.medBy=m; }
  histVote(res,G.vt);
- if(res.kind==='out'){ const p=G.pl[res.out]; p.alive=false; p.out={how:'voto',day:G.day}; risAll(RIS.death); risAvg(); if(p.cor==='fumatore')G.winner='fum'; }
+ if(res.kind==='out'){ const p=G.pl[res.out]; p.alive=false; p.out={how:res.duel?'duello':'voto',day:G.day}; risAll(RIS.death); res.vas=vasJump(res.out); risAvg(); if(p.cor==='fumatore')G.winner='fum'; }
  G.vres=res;
 }
 
@@ -390,6 +398,8 @@ function winners(){
  /* i Gemelli vivi entrambi alla fine vincono insieme, qualunque squadra vinca */
  const tw=G.pl.map((p,i)=>i).filter(i=>G.pl[i].c==='Gemelli');
  if(W&&tw.length===2&&tw.every(i=>G.pl[i].alive))out.twins=tw;
+ /* gli Eco: se vince Tesla, vincono anche i morti che non erano impostori */
+ if(W==='imp')out.eco=G.pl.map((p,i)=>i).filter(i=>!G.pl[i].alive&&!G.pl[i].imp&&!(G.pl[i].out&&G.pl[i].out.how==='abbandono'));
  return out;
 }
 
@@ -410,6 +420,7 @@ function histNight(o){
   if(p.c==='Ladro'){ const th=(o.thefts||[]).find(x=>x.by===i); H.push(`${who(i)} ha derubato ${nm(a.t)}${th?(th.ok?' e si è preso «'+CHARS[P[a.t].c].ab+'»':', ma nelle sue tasche non c\'era niente da usare'):''}${bl(i)}.`); return; }
   H.push(`${who(i)} ${verb(p.c,a.t)}${bl(i)}.`);
  });
+ Object.keys(o.eco||{}).forEach(e=>{ const c=o.eco[e]; if(c.k==='nebbia')H.push(`👻 ${nm(+e)}, come Eco, ha annebbiato ${nm(c.t)} (+${ECO.ris} di Risonanza).`); if(c.k==='falso')H.push(`👻 ${nm(+e)}, come Eco, ha infilato un falso indizio nel giornale.`); });
  (G.tele||[]).filter(m=>m.day===G.day).forEach(m=>H.push(`${who(m.from)} ha mandato un messaggio al gemello: «${m.t}».`));
  (o.tras||[]).forEach(x=>H.push(`⟁ ${nm(x)} ha raggiunto 100 di Risonanza: Tesla ha preso il suo corpo, ora è un impostore.`));
  if(o.k>=0)H.push(o.dead>=0?`☠ ${nm(o.dead)} è stato ucciso.`:`${nm(o.k)} è stato attaccato ma si è salvato (${o.saved==='prot'?'protetto':o.saved==='sab'?'sabotaggio':'istinto'}).`);
@@ -422,3 +433,106 @@ function histVote(res,V){
  if(V&&V.dbl)H.push(`${who(V.dbl.by)} ha fatto valere doppio il voto di ${nm(V.dbl.t)}.`);
  H.push(res.kind==='out'?`⚖ ${nm(res.out)} è stato votato fuori.`:res.kind==='saved'?`⚖ ${nm(res.saved)} doveva uscire, ma ${who(res.medBy)} ha annullato l'eliminazione.`:res.kind==='tie'?`Pareggio tra ${nmList(res.tie)}: ballottaggio.`:'Nessuno è stato votato fuori.');
 }
+
+
+/* ===================== IL VASCELLO =====================
+   Il corpo principale di Tesla. La prima volta che viene eliminato, Tesla salta nel giocatore vivo
+   con più Risonanza, che diventa impostore e nuovo Vascello. La seconda volta, è finita davvero. */
+function vasJump(x){
+ const p=G.pl[x]; if(!p||!p.vas||G.vasUsed)return null;
+ p.vas=false; G.vasUsed=true;
+ const C=alive().filter(i=>!G.pl[i].imp); if(!C.length)return null;
+ const mx=Math.max(...C.map(i=>G.pl[i].ris||0)), to=pick(C.filter(i=>(G.pl[i].ris||0)===mx));
+ const q=G.pl[to]; q.imp=true; q.cor=null; q.conv=false; q.tras=G.day; q.vas=true; q.ris=100;
+ const H=histDay().d; H.push(`⟁ ${nm(x)} era il Vascello: Tesla è saltato nel corpo di ${nm(to)}, che ora è il nuovo Vascello.`);
+ return {from:x,to:to};
+}
+
+/* ===================== IL DUELLO =====================
+   Quando il voto finisce in parità, i pareggiati si sfidano. Ogni round ognuno sceglie in segreto:
+   Colpo (forte, ma la Guardia lo para), Guardia (para il Colpo), Finta (sfonda la Guardia, debole contro chi attacca).
+   Un dado da 10 decide se il colpo va a segno. Chi resta senza fiato esce dalla partita. */
+const DUEL={hp:3,max:6};
+const DMOVE={colpo:{n:'Colpo',d:'Forte. Contro chi attacca va a segno con 5+, ma la Guardia lo para (passa solo con 10).'},
+ guardia:{n:'Guardia',d:'Pari ogni Colpo diretto a te. Non colpisci nessuno.'},
+ finta:{n:'Finta',d:'Sfonda la Guardia con 3+. Contro chi attacca serve 8+.'}};
+function duelStart(ids){ G.duel={ids:ids.filter(x=>G.pl[x].alive),hp:{},r:1,ch:{},log:[],k:0,show:false,res:null}; G.duel.ids.forEach(x=>{ G.duel.hp[x]=DUEL.hp; }); G.phase='duel'; }
+const duelLive=()=>G.duel?G.duel.ids.filter(x=>G.duel.hp[x]>0&&G.pl[x].alive):[];
+function duelAct(i,c){
+ const D=G.duel; if(!D||D.res||D.show||duelLive().indexOf(i)<0||D.ch[i])return false;
+ if(!DMOVE[c&&c.a])return false;
+ let t=null;
+ if(c.a!=='guardia'){ const L=duelLive().filter(x=>x!==i); t=L.length===1?L[0]:+c.t; if(L.indexOf(t)<0)return false; }
+ D.ch[i]={a:c.a,t:t}; return true;
+}
+const duelReady=()=>!!G.duel&&!G.duel.show&&!G.duel.res&&duelLive().every(x=>G.duel.ch[x]);
+function duelResolve(){
+ const D=G.duel, L=duelLive(), dmg={}, ev=[];
+ L.forEach(i=>{ const c=D.ch[i]; if(c.a==='guardia')return; const ct=D.ch[c.t]||{a:'guardia'}; const d=1+Math.floor(Math.random()*10);
+  let hit; if(c.a==='colpo')hit=ct.a==='guardia'?d===10:d>=5; else hit=ct.a==='guardia'?d>=3:d>=8;
+  if(hit)dmg[c.t]=(dmg[c.t]||0)+1; ev.push({by:i,t:c.t,a:c.a,ta:ct.a,d:d,hit:hit}); });
+ L.filter(i=>D.ch[i].a==='guardia'&&!ev.some(e=>e.t===i)).forEach(i=>ev.push({by:i,a:'guardia',idle:1}));
+ Object.keys(dmg).forEach(t=>{ D.hp[t]=Math.max(0,D.hp[t]-dmg[t]); });
+ const fallen=L.filter(x=>D.hp[x]<=0);
+ const rec={r:D.r,ev:ev,fallen:fallen.slice(),hp:Object.assign({},D.hp)};
+ if(fallen.length===1)D.res={kind:'out',out:fallen[0],duel:true,c:{}};
+ else if(fallen.length>1){ fallen.forEach(x=>{ D.hp[x]=1; }); D.ids=fallen.slice(); rec.sudden=true; }
+ D.log.push(rec); D.ch={}; D.r++; D.k=0; D.show=true;
+ if(!D.res&&D.r>DUEL.max)D.res={kind:'none',duel:true,smoke:true,c:{}};
+ const H=histDay().d;
+ ev.forEach(e=>{ if(e.idle)H.push(`⚔ ${who(e.by)} è rimasto in Guardia.`); else H.push(`⚔ ${who(e.by)}: ${DMOVE[e.a].n} su ${nm(e.t)} (in ${DMOVE[e.ta].n}), dado ${e.d}: ${e.hit?'a segno':'a vuoto'}.`); });
+ return rec;
+}
+function duelNext(){ if(G.duel)G.duel.show=false; }
+
+/* ===================== IL RISVEGLIO =====================
+   Se il Motore Primo (la media della Risonanza) arriva a 80, Tesla si sveglia: niente più giorno.
+   Nell'Ultima Notte tutti i vivi tagliano in segreto un cavo. Ogni round un solo cavo è quello giusto.
+   Ogni innocente conosce un cavo sbagliato; gli impostori sanno qual è quello giusto, ma il loro taglio
+   carica sempre il Motore. Tra un round e l'altro potete allontanare qualcuno dal Motore. */
+const WAKE={at:80,start:50,good:10,bad:5,sab:10,rounds:3};
+const CABLES=['rosso','blu','verde'];
+const wakeDue=()=>!G.winner&&!G.wk&&!G.wkDone&&(G.ris||0)>=WAKE.at;
+function wakeStart(){ G.wk={r:1,charge:WAKE.start,ex:[],ch:{},log:[],k:0,show:false,exDone:false}; wakeRound(); G.phase='wake'; histDay().d.push('⚙ Il Motore Primo ha superato '+WAKE.at+': Tesla si è svegliato. Comincia l\'Ultima Notte.'); }
+function wakeRound(){ const W=G.wk; W.cab=Math.floor(Math.random()*3); W.clue={}; alive().forEach(x=>{ W.clue[x]=G.pl[x].imp?W.cab:pick([0,1,2].filter(c=>c!==W.cab)); }); W.ch={}; W.k=0; W.show=false; W.exDone=false; }
+const wakeOrd=()=>G.wk?alive().filter(x=>G.wk.ex.indexOf(x)<0):[];
+function wakeAct(i,c){ const W=G.wk; if(!W||W.show||wakeOrd().indexOf(i)<0||W.ch[i]!=null)return false; c=+c; if(!(c>=0&&c<=2))return false; W.ch[i]=c; return true; }
+const wakeReady=()=>!!G.wk&&!G.wk.show&&wakeOrd().every(x=>G.wk.ch[x]!=null);
+function wakeResolve(){
+ const W=G.wk; let good=0,bad=0,sab=0;
+ wakeOrd().forEach(x=>{ if(G.pl[x].imp)sab++; else if(W.ch[x]===W.cab)good++; else bad++; });
+ const delta=-good*WAKE.good+bad*WAKE.bad+sab*WAKE.sab;
+ W.charge=Math.max(0,Math.min(100,W.charge+delta));
+ const rec={r:W.r,good:good,wrong:bad+sab,delta:delta,cab:W.cab,charge:W.charge};
+ W.log.push(rec); W.show=true;
+ const H=histDay().d; wakeOrd().forEach(x=>H.push(`⚙ ${who(x)} ha tagliato il cavo ${CABLES[W.ch[x]]}${G.pl[x].imp?' (sabotaggio)':W.ch[x]===W.cab?' (giusto)':' (sbagliato)'}.`));
+ if(W.charge<=0)G.winner='inn';
+ else if(W.charge>=100)G.winner='imp';
+ else if(W.r>=WAKE.rounds)G.winner=W.charge<WAKE.start?'inn':'imp';
+ if(G.winner){ G.wkDone=true; H.push(G.winner==='inn'?'⚙ Il Motore Primo si spegne.':'⚙ Il Motore Primo completa la carica.'); }
+ return rec;
+}
+/* dopo il resoconto: allontanare qualcuno dal Motore (o nessuno), poi il round dopo */
+function wakeExile(x){ const W=G.wk; if(!W||!W.show||G.winner)return false; x=+x; if(x>=0){ if(wakeOrd().indexOf(x)<0)return false; W.ex.push(x); histDay().d.push(`⚙ ${nm(x)} è stato allontanato dal Motore.`); } W.r++; wakeRound(); return true; }
+
+/* ===================== GLI ECO =====================
+   I morti non escono davvero: diventano Eco di Tesla. Di notte possono annebbiare un vivo (+Risonanza)
+   o infilare un falso indizio nel giornale. Se vince Tesla, vincono anche loro. */
+const ECO={ris:8,fake:[
+ 'Un\'ombra ne ha seguita un\'altra nei corridoi: la persona pedinata **ha lasciato il suo giaciglio**.',
+ 'Una mente è stata osservata a lungo: presenta **un\'anomalia**.',
+ 'Una mente è stata osservata a lungo: **nessuna anomalia**.',
+ 'Un taccuino ha contato i passi intorno a un giaciglio: stanotte da lì sono passate **2 persone**.',
+ 'Chi era tenuto d\'occhio da vicino **è rimasto nel suo giaciglio** tutta la notte.',
+ 'Una lastra impressionata nel buio mostra un alone intorno a una testa: Risonanza **85**.']};
+const ecoOrd=()=>G.pl.map((p,i)=>i).filter(i=>!G.pl[i].alive&&!(G.pl[i].out&&G.pl[i].out.how==='abbandono'));
+function ecoAct(i,c){
+ const N=G.night; if(!N||!N.eord||N.eord.indexOf(i)<0||N.eco[i])return false;
+ if(!c||!c.k)return false;
+ if(c.k==='nebbia'){ if(alive().filter(x=>!G.pl[x].imp).indexOf(+c.t)<0)return false; N.eco[i]={k:'nebbia',t:+c.t}; }
+ else if(c.k==='falso'){ if(Object.keys(N.eco).some(e=>N.eco[e].k==='falso'))return false; N.eco[i]={k:'falso'}; }
+ else if(c.k==='nulla')N.eco[i]={k:'nulla'};
+ else return false;
+ return true;
+}
+const ecoInfo=i=>{ const N=G.night; return {can:!!(N&&N.eord&&N.eord.indexOf(i)>=0&&!N.eco[i]),done:!!(N&&N.eco&&N.eco[i]),T:alive().filter(x=>!G.pl[x].imp).map(x=>({i:x,name:nm(x)})),fakeTaken:!!(N&&N.eco&&Object.keys(N.eco).some(e=>N.eco[e].k==='falso')),ris:ECO.ris}; };

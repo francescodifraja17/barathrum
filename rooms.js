@@ -96,6 +96,7 @@ function setSettings(room,s){
  if(['mai','caso','sempre'].includes(s.cor))S.cor=s.cor;
  if(['segreto','a voce'].includes(s.vote))S.vote=s.vote;
  if([0,120,180,300].includes(+s.timer))S.timer=+s.timer;
+ if(s.vas!=null)S.vas=!!s.vas;
  S.imp=Math.min(S.imp,R.maxImp(Math.max(MINN,n)));
  touch(room);
 }
@@ -106,7 +107,7 @@ function start(room){
  const nr=A.filter(p=>!p.ready&&p.id!==room.hostId);
  if(nr.length)fail('Non sono ancora pronti: '+nr.map(p=>p.name).join(', ')+'.');
  const S=room.settings, imp=Math.min(S.imp,R.maxImp(A.length));
- room.G=withG(null,()=>{ R.newMatch(A.map(p=>p.name),imp,{vote:S.vote,timer:S.timer,cor:S.cor}); return R.__get(); });
+ room.G=withG(null,()=>{ R.newMatch(A.map(p=>p.name),imp,{vote:S.vote,timer:S.timer,cor:S.cor,vas:S.vas!==false}); return R.__get(); });
  room.map={}; A.forEach((p,i)=>{ room.map[p.id]=i; });
  const G=room.G; G.phase='intro'; G.rd={}; G.tmr={run:false,end:0,left:S.timer}; G.lwPending=null;
  room.state='game'; touch(room);
@@ -150,6 +151,7 @@ function gameAct(room,i,host,a,m){
   case 'night':
    if(a==='night'){
     if(!me.alive)fail('Sei fuori dalla partita.');
+    if(G.night.ab&&(i in G.night.ab))fail('Hai già scelto.');
     const ch={ab:m.ab==null?null:{t:m.ab===-2?null:+m.ab,t2:m.ab2==null?null:+m.ab2}}; if(m.tele!=null)ch.tele=String(m.tele).slice(0,60);
     if(me.imp){ if(m.rs)ch.rs={m:String(m.rs),t:m.rst}; else ch.kill=m.kill; if(m.sp&&R.TACT[m.sp])ch.sp={k:String(m.sp),t:m.spt}; }
     if(me.cor==='profeta')ch.conv=m.conv;
@@ -158,15 +160,30 @@ function gameAct(room,i,host,a,m){
     if(G.night.ord.every(x=>x in G.night.ab))endNight(room);
     return;
    }
+   if(a==='eco'){ if(!R.ecoAct(i,{k:String(m.k||''),t:m.t}))fail('Scelta non valida.'); return; }
    break;
+  case 'duel': {
+   const D=G.duel;
+   if(a==='duel'){ if(!R.duelAct(i,{a:String(m.m||''),t:m.t}))fail('Mossa non valida.'); if(R.duelReady())R.duelResolve(); return; }
+   if(a==='duel_next'){ needHost(); if(!D.show||D.res)fail('Non ancora.'); R.duelNext(); return; }
+   if(a==='duel_end'){ needHost(); if(!D.res)fail('Il duello non è finito.'); const res=D.res; G.duel=null; afterVote(res); return; }
+   break;
+  }
+  case 'wake': {
+   const W=G.wk;
+   if(a==='cab'){ if(!R.wakeAct(i,m.c))fail('Scelta non valida.'); if(R.wakeReady())R.wakeResolve(); return; }
+   if(a==='wake_ex'){ needHost(); if(!W.show)fail('Non ancora.'); if(G.winner){ G.phase='end'; return; } if(!R.wakeExile(m.x==null?-1:+m.x))fail('Scelta non valida.'); return; }
+   break;
+  }
   case 'dawn': case 'verdict':
    if(a==='last'){ if(G.lwPending!==i)fail('Non tocca a te.'); const t=String(m.t||'').replace(/[\u0000-\u001f<>]/g,'').replace(/\s+/g,' ').trim().slice(0,VMAX); if(t)G.voices.push({i,t,day:G.day}); G.lwd=G.lwd||{}; G.lwd[i]=1; G.lwPending=null; return; }
    if(a==='skip_last'){ needHost(); if(G.lwPending!=null){ G.lwd=G.lwd||{}; G.lwd[G.lwPending]=1; G.lwPending=null; } return; }
-   if(ph==='verdict'&&a==='ball'){ needHost(); const V=G.vres; if(!V||V.kind!=='tie')fail('Non c\'è un pareggio.'); const vo=G.vt&&G.vt.voice; R.voteStart(V.tie); if(vo)G.vt.voice=1; G.phase='vote'; return; }
+   if(ph==='verdict'&&(a==='ball'||a==='duel_go')){ needHost(); const V=G.vres; if(!V||V.kind!=='tie')fail('Non c\'è un pareggio.'); R.duelStart(V.tie); return; }
    if(a==='next'){
     needHost(); if(G.lwPending!=null)fail('Aspetta le ultime parole.');
-    if(ph==='verdict'&&G.vres&&G.vres.kind==='tie')fail('C\'è un ballottaggio da fare.');
+    if(ph==='verdict'&&G.vres&&G.vres.kind==='tie')fail('C\'è un duello da fare.');
     if(G.winner){ G.phase='end'; return; }
+    if(ph==='dawn'&&R.wakeDue()){ R.wakeStart(); return; }
     if(ph==='dawn'){ G.phase='day'; G.tmr={run:false,end:0,left:G.timer}; }
     else R.nightStart();
     return;
@@ -219,6 +236,8 @@ function skipAbsent(room){
    R.nightAct(i,ch); });
   if(N.ord.every(x=>x in N.ab))endNight(room); return;
  }
+ if(G.phase==='duel'&&G.duel&&!G.duel.show&&!G.duel.res){ R.duelLive().filter(i=>!G.duel.ch[i]&&off(i)).forEach(i=>R.duelAct(i,{a:'guardia'})); if(R.duelReady())R.duelResolve(); return; }
+ if(G.phase==='wake'&&G.wk&&!G.wk.show){ R.wakeOrd().filter(i=>G.wk.ch[i]==null&&off(i)).forEach(i=>R.wakeAct(i,Math.floor(Math.random()*3))); if(R.wakeReady())R.wakeResolve(); return; }
  if(G.phase==='vote'){ const V=G.vt; V.ord.filter(i=>V.v[i]===undefined&&off(i)).forEach(i=>R.voteCast(i,-1)); if(V.ord.every(x=>V.v[x]!==undefined))endVote(room); return; }
  if((G.phase==='dawn'||G.phase==='verdict')&&G.lwPending!=null&&off(G.lwPending)){ G.lwd=G.lwd||{}; G.lwd[G.lwPending]=1; G.lwPending=null; return; }
  fail('Non c\'è nessuno da saltare.');
@@ -249,7 +268,7 @@ function gameView(room,i){
   g.me={i,name:p.name,c:p.c,imp:p.imp,cor:p.cor,alive:p.alive,used:!!p.used.ab,rt:G.rt===i,ris:p.imp?0:(p.ris||0),tras:p.tras};
   /* la chat dei Tesla arriva solo a chi è impostore: a nessun altro, nemmeno per sbaglio */
   if(p.imp)g.tchat=(G.tchat||[]).slice(-120).map(x=>({name:G.pl[x.i].name,t:x.t,mine:x.i===i,day:x.day,ph:x.ph}));
-  if(p.imp)g.me.mates=R.impOf().filter(x=>x!==i).map(x=>G.pl[x].name);
+  if(p.imp){ g.me.mates=R.impOf().filter(x=>x!==i).map(x=>G.pl[x].name+(G.pl[x].vas?' (il Vascello)':'')); g.me.vas=!!p.vas; }
   if(p.imp)g.me.nImp=G.pl.filter(x=>x.imp).length; else g.me.nImp=G.pl.filter(x=>x.imp).length;
  }
  if(ph==='deal'){ g.ready=!!(G.rd&&G.rd[i]); g.waiting=G.pl.filter((p,x)=>!G.rd[x]).length; }
@@ -268,6 +287,17 @@ function gameView(room,i){
    g.night.o=o;
   }
  }
+ if(ph==='night'&&mine&&!G.pl[i].alive&&G.night.eord&&G.night.eord.includes(i))g.eco=R.ecoInfo(i);
+ if(ph==='duel'&&G.duel){
+  const D=G.duel, L=R.duelLive(), rec=D.log[D.log.length-1];
+  g.duel={ids:D.ids.map(x=>P(G,x)),hp:D.hp,live:L,r:D.r,show:D.show,res:!!D.res,mine:!!(mine&&L.includes(i)&&!D.show&&!D.res),done:!!(mine&&D.ch[i]),
+   waiting:L.filter(x=>!D.ch[x]).length,rec:D.show&&rec?{r:rec.r,ev:rec.ev,hp:rec.hp,sudden:!!rec.sudden}:null};
+ }
+ if(ph==='wake'&&G.wk){
+  const W=G.wk, O=R.wakeOrd();
+  g.wake={r:W.r,charge:W.charge,show:W.show,mine:!!(mine&&O.includes(i)&&!W.show),done:!!(mine&&W.ch[i]!=null),clue:mine&&O.includes(i)?W.clue[i]:null,
+   waiting:O.filter(x=>W.ch[x]==null).length,ord:O.map(x=>P(G,x)),ex:W.ex.map(x=>G.pl[x].name),rec:W.show?W.log[W.log.length-1]:null};
+ }
  if(ph==='dawn'&&G.last)g.dawn={pub:G.last.pub,dead:G.last.dead};
  if(ph==='vote'){
   const V=G.vt, inV=mine&&V.ord.includes(i);
@@ -278,12 +308,12 @@ function gameView(room,i){
  }
  if(ph==='verdict'&&G.vres){
   const r=G.vres, secret=!(G.vt&&G.vt.voice)&&G.vote!=='a voce';
-  g.vres={kind:r.kind,out:r.out!=null&&r.out>=0?G.pl[r.out].name:null,saved:r.saved!=null?G.pl[r.saved].name:null,tie:r.tie?r.tie.map(x=>P(G,x)):null,
+  g.vres={duel:!!r.duel,vas:!!r.vas,kind:r.kind,out:r.out!=null&&r.out>=0?G.pl[r.out].name:null,saved:r.saved!=null?G.pl[r.saved].name:null,tie:r.tie?r.tie.map(x=>P(G,x)):null,
    c:secret?Object.keys(r.c||{}).map(k=>({name:+k<0?'Nessuno':G.pl[+k].name,n:r.c[k]})).sort((a,b)=>b.n-a.n):null};
  }
  if(ph==='end'){
   const W=R.winners();
-  g.end={winner:G.winner,extra:W.extra.map(x=>({name:G.pl[x].name,cor:G.pl[x].cor})),twins:W.twins?W.twins.map(x=>G.pl[x].name):null,
+  g.end={winner:G.winner,extra:W.extra.map(x=>({name:G.pl[x].name,cor:G.pl[x].cor})),twins:W.twins?W.twins.map(x=>G.pl[x].name):null,eco:W.eco&&W.eco.length?W.eco.map(x=>G.pl[x].name):null,wk:!!G.wkDone,
    pl:G.pl.map(p=>({name:p.name,c:p.c,imp:p.imp,cor:p.cor,conv:p.conv,alive:p.alive,out:p.out})),
    hist:G.hist,voices:(G.voices||[]).map(x=>({t:x.t,day:x.day,name:G.pl[x.i].name})),
    fum:G.winner==='fum'?(G.pl.find(p=>p.cor==='fumatore')||{}).name:null,ipn:(G.pl.find(p=>p.c==='Ipnotista')||{}).name||null};
