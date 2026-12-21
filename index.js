@@ -7,14 +7,14 @@ const R=require('./rooms'), store=require('./store');
 
 const PORT=+process.env.PORT||3000;
 const ORIGINS=(process.env.CORS_ORIGINS||'*').split(',').map(s=>s.trim()).filter(Boolean);
-const TYPES={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css','.png':'image/png','.webp':'image/webp','.json':'application/json','.ico':'image/x-icon','.webmanifest':'application/manifest+json'};
+const TYPES={'.mp3':'audio/mpeg','.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css','.png':'image/png','.webp':'image/webp','.json':'application/json','.ico':'image/x-icon','.webmanifest':'application/manifest+json'};
 
 const srv=http.createServer((req,res)=>{
  const u=new URL(req.url,'http://x');
  if(process.env.SIO_SHIM&&u.pathname==='/socket.io/socket.io.js'){ res.writeHead(200,{'content-type':'text/javascript'}); res.end(fs.readFileSync(process.env.SIO_SHIM.replace('shim-server','shim-client'))); return; }
  if(u.pathname==='/health'){ res.writeHead(200,{'content-type':'application/json'}); res.end(JSON.stringify({ok:true,rooms:R.rooms.size})); return; }
  /* si servono solo i file del gioco: il codice del server e i dati restano privati */
- const FILES={'/':'index.html','/index.html':'index.html','/manifest.webmanifest':'manifest.webmanifest','/manifest2.webmanifest':'manifest2.webmanifest','/sw.js':'sw.js','/icon2-192.png':'icon2-192.png','/icon2-512.png':'icon2-512.png','/icon2-maskable-512.png':'icon2-maskable-512.png','/apple-touch-icon2.png':'apple-touch-icon2.png','/icon-192.png':'icon-192.png','/icon-512.png':'icon-512.png','/icon-maskable-512.png':'icon-maskable-512.png','/apple-touch-icon.png':'apple-touch-icon.png'};
+ const FILES={'/musica-menu.mp3':'musica-menu.mp3','/':'index.html','/index.html':'index.html','/manifest.webmanifest':'manifest.webmanifest','/manifest2.webmanifest':'manifest2.webmanifest','/manifest3.webmanifest':'manifest3.webmanifest','/sw.js':'sw.js','/icon2-192.png':'icon2-192.png','/icon2-512.png':'icon2-512.png','/icon2-maskable-512.png':'icon2-maskable-512.png','/apple-touch-icon2.png':'apple-touch-icon2.png','/icon-192.png':'icon-192.png','/icon-512.png':'icon-512.png','/icon-maskable-512.png':'icon-maskable-512.png','/apple-touch-icon.png':'apple-touch-icon.png'};
  const f=FILES[u.pathname];
  if(!f){ res.writeHead(404,{'content-type':'text/plain; charset=utf-8'}); res.end('Non trovato'); return; }
  fs.readFile(path.join(__dirname,f),(e,data)=>{
