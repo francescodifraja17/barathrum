@@ -73,7 +73,7 @@ function risAvg(){ const a=alive().filter(x=>!G.pl[x].imp); G.ris=Math.min(RIS.m
 const CORR={
  devoto:{n:'Il Devoto',d:'Le Voci ti hanno promesso un posto accanto a Tesla. **Vinci se vincono gli impostori**, anche da morto. Non sai chi sono, e loro non sanno di te. Alle indagini risulti innocente: depista, accusa, confondi.'},
  fumatore:{n:'Il Fumatore',d:'Il Nerofondo ti ha bruciato il buonsenso: vuoi che ti condannino. **Vinci da solo se il gruppo ti vota fuori di giorno**, e la partita finisce lì. Se muori di notte, hai perso. Sembra colpevole, ma non troppo.'},
- profeta:{n:'Il Profeta del Nerofondo',d:'Ogni notte lasci il segno del fumo sulla fronte di un giocatore: è un tuo **convertito**, e non lo sa. **Vinci anche tu**, chiunque vinca la partita, se alla fine sei vivo con almeno due convertiti vivi.'}
+ profeta:{n:'Il Profeta del Nerofondo',d:'Ogni notte lasci il segno del fumo sulla fronte di un giocatore: è un tuo **convertito**, e non lo sa. **Vinci anche tu**, chiunque vinca la partita, se alla fine sei vivo e i tuoi convertiti sono **più della metà** degli altri giocatori ancora vivi.'}
 };
 const COR_KEYS=['devoto','fumatore','profeta'];
 
@@ -137,6 +137,7 @@ function nightStart(){
 /* cosa può fare il giocatore i con la sua abilità stanotte */
 function abAvail(i){
  const p=G.pl[i], C=CHARS[p.c];
+ if(p.imp)return false; /* chi è Tesla ha perso il potere del suo personaggio */
  if(C.kind==='passive'||C.kind==='day')return false;
  if(C.kind==='twin'){ const t=twinOf(i); return !p.used.tele&&t>=0&&G.pl[t].alive; }
  if(C.once&&p.used.ab)return false;
@@ -187,7 +188,7 @@ function nightAct(i,ch){
  /* la Telepatia dei Gemelli: un messaggio di poche parole, una volta per partita */
  if(ch&&ch.tele!=null&&String(ch.tele).trim()){
   const p=G.pl[i], t=twinOf(i);
-  if(p.c!=='Gemelli'||p.used.tele||t<0||!G.pl[t].alive)return false;
+  if(p.c!=='Gemelli'||p.imp||p.used.tele||t<0||!G.pl[t].alive)return false;
   ch=Object.assign({},ch); ch._tele=String(ch.tele).replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,TELEMAX);
  }
  const N=G.night; if(!N||N.ord.indexOf(i)<0||N.ab[i]!==undefined)return false;
@@ -206,12 +207,15 @@ function nightAct(i,ch){
   else ab={t:null};
  }
  if(p.imp){
-  if(ch.rs){
-   if(!RMODE[ch.rs.m])return false;
-   if(ch.rs.m==='fuoco'&&risTargets(i).indexOf(+ch.rs.t)<0)return false;
-  } else if(ch.kill==null||killTargets(i).indexOf(+ch.kill)<0)return false;
-  if(ch.rs){ N.rsv[i]={m:ch.rs.m,t:ch.rs.m==='fuoco'?+ch.rs.t:null}; delete N.kv[i]; }
-  else { N.kv[i]=+ch.kill; delete N.rsv[i]; }
+  if(ab)return false; /* niente potere del personaggio per chi è Tesla */
+  /* un Tesla da solo può uccidere E usare la Risonanza; con più Tesla ognuno sceglie una delle due */
+  const solo=N.nImp===1, hasK=ch.kill!=null&&+ch.kill>=0, hasR=!!ch.rs;
+  if(hasR){ if(!RMODE[ch.rs.m])return false; if(ch.rs.m==='fuoco'&&risTargets(i).indexOf(+ch.rs.t)<0)return false; }
+  if(hasK&&killTargets(i).indexOf(+ch.kill)<0)return false;
+  if(!hasK&&!hasR)return false;
+  if(hasK&&hasR&&!solo)return false;
+  if(hasR)N.rsv[i]={m:ch.rs.m,t:ch.rs.m==='fuoco'?+ch.rs.t:null}; else delete N.rsv[i];
+  if(hasK)N.kv[i]=+ch.kill; else delete N.kv[i];
   if(ch.sp&&!N.sp&&TACT[ch.sp.k]){
    const free=TACT[ch.sp.k].free;
    if(!free&&spTargets(i).indexOf(+ch.sp.t)<0)return false;
@@ -278,7 +282,7 @@ function nightResolve(){
  const k=killChoice(); let dead=-1, saved=null;
  if(k>=0){
   if(prot[k]!=null)saved='prot';
-  else if(P[k].c==='Reduce'&&!P[k].used.ab){ saved='red'; P[k].used.ab=1; }
+  else if(P[k].c==='Reduce'&&!P[k].imp&&!P[k].used.ab){ saved='red'; P[k].used.ab=1; }
   else { dead=k; P[k].alive=false; P[k].out={how:'notte',day:G.day}; }
  }
  /* il Profeta segna un convertito */
@@ -356,6 +360,7 @@ const medToday=()=>!!(G.med&&G.med.day===G.day);
 /* le abilità del giorno, solo con il voto segreto: la Diva raddoppia un voto, il Mediatore prepara la grazia */
 function voteInfo(i){
  const p=G.pl[i], o={};
+ if(p.imp)return o; /* chi è Tesla non ha più poteri del personaggio */
  if(p.c==='Diva'&&!p.used.ab)o.dbl=G.vt.ord.map(x=>({i:x,name:nm(x)}));
  if(p.c==='Mediatore'&&!p.used.ab&&!medToday())o.med=true;
  return o;
@@ -392,11 +397,13 @@ function voteApply(res){
 }
 
 /* chi ha vinto davvero, Corrotto compreso */
+/* il Profeta vince se i suoi convertiti vivi sono più della metà degli altri vivi */
+const profOk=i=>{ const o=G.pl.filter((q,x)=>x!==i&&q.alive); return o.length>0&&o.filter(q=>q.conv).length*2>o.length; };
 function winners(){
  const W=G.winner, out={main:W,extra:[]};
  G.pl.forEach((p,i)=>{
   if(p.cor==='devoto'&&W==='imp')out.extra.push(i);
-  if(p.cor==='profeta'&&W!=='fum'&&W!=='ipn'&&p.alive&&G.pl.filter(q=>q.conv&&q.alive).length>=2)out.extra.push(i);
+  if(p.cor==='profeta'&&W!=='fum'&&W!=='ipn'&&p.alive&&profOk(i))out.extra.push(i);
  });
  /* i Gemelli vivi entrambi alla fine vincono insieme, qualunque squadra vinca */
  const tw=G.pl.map((p,i)=>i).filter(i=>G.pl[i].c==='Gemelli');

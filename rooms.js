@@ -139,6 +139,20 @@ function gameAct(room,i,host,a,m){
  /* "Ho capito": chi ha letto la schermata comune lo segnala all'host */
  if(a==='ack'){ const k=ackKey(G); if(!k||m.k!==k)return; if(G.ackK!==k){ G.ackK=k; G.ackS={}; } G.ackS[i]=1; return; }
  /* la chat dei Tesla: sempre aperta, di notte e di giorno, solo per gli impostori vivi */
+ /* i dispetti dei morti: disturbano lo schermo di un vivo (mai durante il duello) */
+ if(a==='prank'){
+  const k=String(m.k||''), P=PRK[k], t=+m.t, now=Date.now();
+  if(!P)fail('Dispetto sconosciuto.');
+  if(me.alive||G.winner||['end','intro','deal','duel'].includes(ph))fail('Non ora.');
+  if(!G.pl[t]||!G.pl[t].alive||absent(room,t)!==1)fail('Bersaglio non valido.');
+  G.pk=G.pk||{n:0,q:[],cd:{},tg:{},js:{}};
+  if((G.pk.cd[i]||0)>now)fail('Aspetta ancora un po\'.');
+  if((G.pk.tg[t]||0)>now)fail('Quel giocatore è appena stato disturbato.');
+  if(k==='js'){ if(G.pk.js[i])fail('Il jumpscare l\'hai già usato.'); G.pk.js[i]=1; }
+  G.pk.cd[i]=now+P.cd*1000; G.pk.tg[t]=now+15000;
+  G.pk.q.push({id:++G.pk.n,to:t,k,at:now}); if(G.pk.q.length>40)G.pk.q.splice(0,G.pk.q.length-40);
+  return;
+ }
  if(a==='tchat'){
   if(!me.imp||!me.alive||G.winner||ph==='end'||ph==='intro')fail('Non puoi scrivere qui.');
   const t=String(m.t||'').replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,TCMAX); if(!t)fail('Messaggio vuoto.');
@@ -155,7 +169,7 @@ function gameAct(room,i,host,a,m){
     if(!me.alive)fail('Sei fuori dalla partita.');
     if(G.night.ab&&(i in G.night.ab))fail('Hai già scelto.');
     const ch={ab:m.ab==null?null:{t:m.ab===-2?null:+m.ab,t2:m.ab2==null?null:+m.ab2}}; if(m.tele!=null)ch.tele=String(m.tele).slice(0,60);
-    if(me.imp){ if(m.rs)ch.rs={m:String(m.rs),t:m.rst}; else ch.kill=m.kill; if(m.sp&&R.TACT[m.sp])ch.sp={k:String(m.sp),t:m.spt}; }
+    if(me.imp){ if(m.rs)ch.rs={m:String(m.rs),t:m.rst}; if(m.kill!=null&&(!m.rs||G.night.nImp===1))ch.kill=m.kill; if(m.sp&&R.TACT[m.sp])ch.sp={k:String(m.sp),t:m.spt}; }
     if(me.cor==='profeta')ch.conv=m.conv;
     if(ch.ab&&R.CHARS[me.c].kind==='free')ch.ab={t:null};
     if(!R.nightAct(i,ch))fail('Scelta non valida.');
@@ -226,6 +240,8 @@ function afterVote(res){
 function backToLobby(room){
  room.state='lobby'; room.G=null; room.map={}; room.players.forEach(p=>{ p.ready=false; });
 }
+/* i dispetti dei morti: k → secondi di attesa per chi lo fa */
+const PRK={mir:{cd:30},nebbia:{cd:40},buio:{cd:45},nomi:{cd:30},scappa:{cd:35},js:{cd:20}};
 /* le schermate da leggere tutti insieme, che l'host fa avanzare per tutti */
 function ackKey(G){
  const ph=G.phase;
@@ -287,6 +303,9 @@ function gameView(room,i){
   const p=G.pl[i], C=R.CHARS[p.c];
   g.me={i,name:p.name,c:p.c,imp:p.imp,cor:p.cor,alive:p.alive,used:!!p.used.ab,rt:G.rt===i,ris:p.imp?0:(p.ris||0),tras:p.tras};
   /* la chat dei Tesla arriva solo a chi è impostore: a nessun altro, nemmeno per sbaglio */
+  { const now=Date.now(), K=G.pk; if(K){ g.prk=K.q.filter(e=>e.to===i&&now-e.at<8000).map(e=>({id:e.id,k:e.k})); }
+    if(!p.alive&&!G.winner&&!['end','intro','deal'].includes(ph)){ g.ghost={ok:ph!=='duel',cd:Math.max(0,((K&&K.cd[i])||0)-now),js:!!(K&&K.js[i]),
+      T:G.pl.map((q,x)=>({i:x,name:q.name,busy:Math.max(0,((K&&K.tg[x])||0)-now)})).filter(x=>G.pl[x.i].alive&&absent(room,x.i)===1)}; } }
   if(p.imp)g.tchat=(G.tchat||[]).slice(-120).map(x=>({name:G.pl[x.i].name,t:x.t,mine:x.i===i,day:x.day,ph:x.ph}));
   if(p.imp){ g.me.mates=R.impOf().filter(x=>x!==i).map(x=>G.pl[x].name+(G.pl[x].vas?' (il Vascello)':'')); g.me.vas=!!p.vas; }
   if(p.imp)g.me.nImp=G.pl.filter(x=>x.imp).length; else g.me.nImp=G.pl.filter(x=>x.imp).length;
