@@ -494,6 +494,9 @@ body.gdrk #app{filter:brightness(.05) contrast(2)}
 .kla .kcap b{color:#ffcf7a}
 @keyframes kcap{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 
+/* il pulsantino ? delle impostazioni */
+.b.qh{display:inline-flex;align-items:center;justify-content:center;width:1.55em;height:1.55em;min-height:0;padding:0;margin-left:.3em;border-radius:50%;border:1px solid var(--go);background:rgba(217,165,74,.12);color:var(--go);font-size:.8em;font-weight:700;vertical-align:middle;line-height:1}
+
 </style>
 </head>
 <body>
@@ -1273,11 +1276,11 @@ const GL=(function(){
   if(key){ if(kseen[key])return; kseen[key]=1; }
   if(!A.kill||A.kill.length<3||document.querySelector('.kla'))return;
   const el=document.createElement('div'); el.className='kla';
-  el.innerHTML=A.kill.map((u,k)=>'<div class="kp kp'+(k+1)+'" style="background-image:url('+u+')"></div>').join('')+'<div class="kfl"></div><div class="kcap">All\'alba manca <b>'+esc(name||'qualcuno')+'</b></div>';
+  el.innerHTML=A.kill.map((u,k)=>'<div class="kp kp'+(k+1)+'" style="background-image:url('+u+')"></div>').join('')+'<div class="kfl"></div><div class="kcap"><b>'+esc(name||'Qualcuno')+'</b> è stato eliminato</div>';
   document.body.appendChild(el);
   setTimeout(()=>{ try{ MUS.stinger('hit',.9); }catch(e){} try{ navigator.vibrate&&navigator.vibrate([180,50,320]); }catch(e){} },1150);
-  setTimeout(()=>{ el.classList.add('out'); },6200);
-  setTimeout(()=>el.remove(),6600);
+  setTimeout(()=>{ el.classList.add('out'); },8200);
+  setTimeout(()=>el.remove(),8600);
  }
  /* uno spavento sicuro, una volta sola per evento (chi diventa Tesla, il Risveglio) */
  function scareOnce(k,ms){ if(seen[k])return; seen[k]=1; setTimeout(()=>scare(true),ms||1500); }
@@ -2250,6 +2253,12 @@ function cmx(P,f,dots){
 function introCmx(i,n,back,next,skip,last){
  return cmx(COMIC[i],'<div class="row2">'+(i?btn('◀',back,'sec nar'):'')+(i<n-1?btn('Salta',skip,'sec')+plq('Avanti',next):last)+'</div>','<div class="dots cdots">'+COMIC.map((x,k)=>'<i'+(k===i?' class="on"':'')+'></i>').join('')+'</div>');
 }
+/* ---------- i "?" delle impostazioni ---------- */
+const HELP={
+ cor:{t:'Il Corrotto',x:'Da 5 giocatori in su può comparire un **Corrotto**: qualcuno che ha respirato troppo Nerofondo. Non è un impostore, non uccide e alle indagini risulta innocente, ma ha un obiettivo tutto suo. Può essere:\n\n**Il Devoto**: vince se vincono gli impostori, anche da morto, ma non sa chi siano.\n\n**Il Fumatore**: vince da solo se viene votato fuori di giorno.\n\n**Il Profeta del Nerofondo**: ogni notte segna un convertito e vince anche lui se alla fine è vivo con almeno due convertiti vivi.\n\n*Mai*: non compare. *A caso*: forse sì, forse no. *Sempre*: c\'è di sicuro.'},
+ vas:{t:'Il Vascello',x:'Se è attivo, uno degli impostori è il **Vascello**: lo sanno solo gli impostori.\n\nLa **prima volta** che viene eliminato con il voto o con un duello, Tesla esce dal suo corpo e salta nel giocatore vivo con **più Risonanza**, che diventa un impostore.\n\nTutti vedono il salto, quindi scoprono che chi è uscito era Tesla, ma non sanno in chi è finito. Per vincere bisogna trovarlo ed eliminarlo una seconda volta.'}
+};
+const qh=k=>btn('?','help','qh',' data-v="'+k+'"');
 /* ---------- schermate: ognuna rende {a: illustrazione, h: testata, b: corpo, f: pulsanti, c: classe} ---------- */
 /* la copertina del vecchio gioco, poi il menu */
 function sSplash(){
@@ -2260,11 +2269,11 @@ const tb=(t,s,a,c)=>'<button type="button" class="b tb plq '+(c||'')+'" data-a="
 function sTitle(){
  const sv=loadSave();
  return {c:'title',b:'<div class="tin"><div class="eyebrow">New York · 1960</div><h1 class="logo">Blacksteam: <span>Barathrum</span></h1>'+
-  '<div class="tfacts"><span><b>4–16</b> giocatori</span><span>un solo telefono</span><span>nessuno è ciò che sembra</span></div></div>',
+  '<div class="tfacts"><span><b>4–16</b> giocatori</span><span>nessuno è ciò che sembra</span></div></div>',
   f:'<div class="tstack">'+tb('Nuova partita','il telefono passa di mano','new','pri')+
    (sv?tb('Continua partita',sv.pl.length+' giocatori · giorno '+Math.max(1,sv.day),'resume','sec'):'')+
    tb('Gioca online','ognuno dal proprio telefono','online','sec')+(typeof ONL!=='undefined'&&ONL.sess()?tb('Rientra nella partita online','stanza '+esc(ONL.sess().code),'o_resume','sec'):'')+
-   tb('Personaggi','i dieci sopravvissuti e Tesla','chars','sec')+tb('Lore','la New York del 1960','lore','sec')+tb('Regole','','rules','ghost')+
+   tb('Personaggi','i sedici sopravvissuti e Tesla','chars','sec')+tb('Lore','la New York del 1960','lore','sec')+tb('Regole','','rules','ghost')+
    '</div><div class="sig"><i>by</i> Francesco Difraja</div>'};
 }
 function sSetup(){
@@ -2273,8 +2282,8 @@ function sSetup(){
  b+='<div class="names">'+Array.from({length:S.n},(z,i)=>'<input class="nm" data-i="'+i+'" maxlength="12" value="'+esc(S.names[i]||'')+'" placeholder="Giocatore '+(i+1)+'" autocomplete="off">').join('')+'</div>';
  b+='<div class="row"><span>Impostori</span><div class="step">'+btn('−','si','sm',' data-v="-1"'+(S.imp<=1?' disabled':''))+'<b>'+S.imp+'</b>'+btn('+','si','sm',' data-v="1"'+(S.imp>=mx?' disabled':''))+'</div></div>';
  b+='<div class="mut sm">Con '+S.n+' giocatori al massimo '+mx+(mx>1?' impostori':' impostore')+': devono restare meno degli innocenti.</div>';
- b+='<div class="row"><span>Corrotto</span><div class="seg">'+[['mai','Mai'],['caso','A caso'],['sempre','Sempre']].map(v=>btn(v[1],'sc','sm'+(S.cor===v[0]?' on':''),' data-v="'+v[0]+'"')).join('')+'</div></div>';
- b+='<div class="row"><span>Vascello</span><div class="seg">'+[[true,'Sì'],[false,'No']].map(v=>btn(v[1],'svas','sm'+((S.vas!==false)===v[0]?' on':''),' data-v="'+(v[0]?1:0)+'"')).join('')+'</div></div>';
+ b+='<div class="row"><span>Corrotto '+qh('cor')+'</span><div class="seg">'+[['mai','Mai'],['caso','A caso'],['sempre','Sempre']].map(v=>btn(v[1],'sc','sm'+(S.cor===v[0]?' on':''),' data-v="'+v[0]+'"')).join('')+'</div></div>';
+ b+='<div class="row"><span>Vascello '+qh('vas')+'</span><div class="seg">'+[[true,'Sì'],[false,'No']].map(v=>btn(v[1],'svas','sm'+((S.vas!==false)===v[0]?' on':''),' data-v="'+(v[0]?1:0)+'"')).join('')+'</div></div>';
  b+='<div class="row"><span>Voto</span><div class="seg">'+['segreto','a voce'].map(v=>btn(v==='segreto'?'Segreto':'A voce','sv','sm'+(S.vote===v?' on':''),' data-v="'+v+'"')).join('')+'</div></div>';
  b+='<div class="row"><span>Discussione</span><div class="seg">'+[0,120,180,300].map(v=>btn(v?v/60+' min':'Libera','st','sm'+(S.timer===v?' on':''),' data-v="'+v+'"')).join('')+'</div></div>';
  return {c:'menu',h:head('Nuova partita','Preparazione'),b:b,f:plq('Inizia','go')+btn('Indietro','title','ghost')};
@@ -2287,7 +2296,7 @@ function sChars(){
  else { const C=CHARS[c]; b='<div class="gal"><div class="gpor" style="background-image:url('+por(c)+')"></div><div class="gin"><b class="cn">'+c+'</b><div class="mut">'+esc(C.d)+'</div><div class="abl"><div class="k">'+esc(C.fn)+'</div><b>'+esc(C.ab)+'</b> — '+esc(C.ad)+'</div></div></div>'; }
  b+=pager(L.length,i);
  return {c:'menu',h:head(c==='Tesla'?'Il nemico':c==='Corrotto'?'Il terzo incomodo':'I personaggi',(i+1)+' di '+L.length),b:b,
-  f:'<div class="row2">'+btn('◀','gp','sec nar')+btn('▶','gn','sec')+'</div>'+btn('Indietro','back','ghost')};
+  f:'<div class="row2">'+btn('◀','gp','sec nar')+btn('Esci','back','sec')+btn('▶','gn','sec nar')+'</div>'};
 }
 function sPages(P,title,endA,endL){
  const i=Math.min(U.pg,P.length-1), x=P[i];
@@ -2539,6 +2548,7 @@ function render(){
  const mus=typeof MUS!=='undefined'?btn(MUS.lbl(),'mus','sm ghost'):'';
  let h=(U.scr==='title'?'<div class="top tt"><span></span>'+mus+'</div>':'<div class="top"><span class="brand">BLACKSTEAM: BARATHRUM</span><span>'+tcBtn()+mus+((U.scr==='game'||U.scr==='og')?btn('Menu','menu','sm ghost'):'')+(U.scr==='og'||U.scr==='lobby'?'<i class="cdot'+(ONL.O.conn?' on':'')+'" title="connessione"></i>':'')+'</span></div>')+
   '<div class="scr">'+(/death/.test(r.c||'')?'<i class="dsm d1"></i><i class="dsm d2"></i>':'')+(r.a?art(r.a):'')+(r.h||'')+'<div class="bd">'+(r.b||'')+'</div><div class="ft">'+(r.f||'')+'</div></div>';
+ if(U.help&&HELP[U.help])h+='<div class="modal"><div class="mbox">'+head(HELP[U.help].t,'Che cos\'è')+'<div class="txt">'+md(HELP[U.help].x)+'</div>'+plq('Ho capito','help_x')+'</div></div>';
  if(U.menu)h+='<div class="modal"><div class="mbox">'+head('Menu','Partita in corso')+btn('Regole','m_rules','sec plq2')+btn('I personaggi','m_chars','sec plq2')+(U.scr==='og'?btn('Esci dalla partita online','o_leave','ghost'):btn(U.quit?'Conferma: abbandona':'Abbandona la partita','m_quit','ghost'))+plq('Chiudi','m_close')+'</div></div>';
  app.innerHTML=h;
  setPhaseBg(bk);
@@ -2630,6 +2640,8 @@ const sting=k=>{ try{ if(typeof MUS!=='undefined')MUS.stinger(k,.7); }catch(e){}
 function act(d){
  const a=d.a;
  if(a==='online'||a.slice(0,2)==='o_'){ if(a==='o_leave')U.menu=false; ONL.act(d); return; }
+ if(a==='help'){ U.help=d.v; return; }
+ if(a==='help_x'){ U.help=null; return; }
  if(a==='mus'){ if(typeof MUS!=='undefined')MUS.cycle(); return; }
  if(a==='tc_open'){ TC.open=true; TC.drawn=false; return; }
  if(a==='svas'){ if(U.set)U.set.vas=d.v==='1'; return; }
@@ -2909,8 +2921,8 @@ const ONL=(function(){
   if(v.host){
    const mx=R_maxImp(Math.max(4,n));
    b+='<div class="row"><span>Impostori</span><div class="step">'+btn('−','o_set','sm',' data-k="imp" data-v="'+(S.imp-1)+'"'+(S.imp<=1?' disabled':''))+'<b>'+S.imp+'</b>'+btn('+','o_set','sm',' data-k="imp" data-v="'+(S.imp+1)+'"'+(S.imp>=mx?' disabled':''))+'</div></div>';
-   b+='<div class="row"><span>Corrotto</span><div class="seg">'+[['mai','Mai'],['caso','A caso'],['sempre','Sempre']].map(x=>btn(x[1],'o_set','sm'+(S.cor===x[0]?' on':''),' data-k="cor" data-v="'+x[0]+'"')).join('')+'</div></div>';
-   b+='<div class="row"><span>Vascello</span><div class="seg">'+[[true,'Sì'],[false,'No']].map(x=>btn(x[1],'o_set','sm'+((S.vas!==false)===x[0]?' on':''),' data-k="vas" data-v="'+(x[0]?1:0)+'"')).join('')+'</div></div>';
+   b+='<div class="row"><span>Corrotto '+qh('cor')+'</span><div class="seg">'+[['mai','Mai'],['caso','A caso'],['sempre','Sempre']].map(x=>btn(x[1],'o_set','sm'+(S.cor===x[0]?' on':''),' data-k="cor" data-v="'+x[0]+'"')).join('')+'</div></div>';
+   b+='<div class="row"><span>Vascello '+qh('vas')+'</span><div class="seg">'+[[true,'Sì'],[false,'No']].map(x=>btn(x[1],'o_set','sm'+((S.vas!==false)===x[0]?' on':''),' data-k="vas" data-v="'+(x[0]?1:0)+'"')).join('')+'</div></div>';
    b+='<div class="row"><span>Voto</span><div class="seg">'+['segreto','a voce'].map(x=>btn(x==='segreto'?'Segreto':'A voce','o_set','sm'+(S.vote===x?' on':''),' data-k="vote" data-v="'+x+'"')).join('')+'</div></div>';
    b+='<div class="row"><span>Discussione</span><div class="seg">'+[0,120,180,300].map(x=>btn(x?x/60+' min':'Libera','o_set','sm'+(S.timer===x?' on':''),' data-k="timer" data-v="'+x+'"')).join('')+'</div></div>';
   } else b+='<div class="mut sm">Impostori '+S.imp+' · Corrotto: '+({mai:'mai',caso:'a caso',sempre:'sempre'})[S.cor]+' · voto '+S.vote+' · discussione '+(S.timer?S.timer/60+' min':'libera')+' · Vascello '+(S.vas===false?'no':'sì')+'. Le decide l\'host.</div>';
