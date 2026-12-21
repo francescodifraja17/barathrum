@@ -136,6 +136,8 @@ function gameAct(room,i,host,a,m){
  const needHost=()=>{ if(!host)fail('Aspetta l\'host.'); };
  if(a==='timer'){ needHost(); if(ph!=='day')fail('Non ora.'); const T=G.tmr; if(T.run){ T.left=Math.max(0,Math.round((T.end-Date.now())/1000)); T.run=false; } else { if(T.left<=0)T.left=G.timer; T.end=Date.now()+T.left*1000; T.run=true; } return; }
  if(a==='skip_absent'){ needHost(); skipAbsent(room); return; }
+ /* "Ho capito": chi ha letto la schermata comune lo segnala all'host */
+ if(a==='ack'){ const k=ackKey(G); if(!k||m.k!==k)return; if(G.ackK!==k){ G.ackK=k; G.ackS={}; } G.ackS[i]=1; return; }
  /* la chat dei Tesla: sempre aperta, di notte e di giorno, solo per gli impostori vivi */
  if(a==='tchat'){
   if(!me.imp||!me.alive||G.winner||ph==='end'||ph==='intro')fail('Non puoi scrivere qui.');
@@ -164,8 +166,10 @@ function gameAct(room,i,host,a,m){
    break;
   case 'duel': {
    const D=G.duel;
-   if(a==='duel'){ if(!R.duelAct(i,{a:String(m.m||''),t:m.t}))fail('Mossa non valida.'); if(R.duelReady())R.duelResolve(); return; }
-   if(a==='duel_next'){ needHost(); if(!D.show||D.res)fail('Non ancora.'); R.duelNext(); return; }
+   if(a==='mg_rdy'){ if(!R.duelReady(i))fail('Non sei in duello.'); return; }
+   if(a==='mg_pr'){ if(D.st!=='play'||D.ids.indexOf(i)<0||(i in D.sc))return; const p=+m.p; if(isFinite(p))D.pg[i]=Math.max(0,Math.min(1,p)); return; }
+   if(a==='mg_sc'){ if(D.st!=='play')fail('La prova non è iniziata.'); if(!R.duelScore(i,m.v,{fs:!!m.fs,err:m.err|0,val:m.val==null?null:+m.val}))fail('Punteggio non valido.'); return; }
+   if(a==='duel_next'){ needHost(); if(!D.again)fail('Non c\'è niente da rifare.'); R.duelNext(); return; }
    if(a==='duel_end'){ needHost(); if(!D.res)fail('Il duello non è finito.'); const res=D.res; G.duel=null; afterVote(res); return; }
    break;
   }
@@ -178,7 +182,7 @@ function gameAct(room,i,host,a,m){
   case 'dawn': case 'verdict':
    if(a==='last'){ if(G.lwPending!==i)fail('Non tocca a te.'); const t=String(m.t||'').replace(/[\u0000-\u001f<>]/g,'').replace(/\s+/g,' ').trim().slice(0,VMAX); if(t)G.voices.push({i,t,day:G.day}); G.lwd=G.lwd||{}; G.lwd[i]=1; G.lwPending=null; return; }
    if(a==='skip_last'){ needHost(); if(G.lwPending!=null){ G.lwd=G.lwd||{}; G.lwd[G.lwPending]=1; G.lwPending=null; } return; }
-   if(ph==='verdict'&&(a==='ball'||a==='duel_go')){ needHost(); const V=G.vres; if(!V||V.kind!=='tie')fail('Non c\'è un pareggio.'); R.duelStart(V.tie); return; }
+   if(ph==='verdict'&&(a==='ball'||a==='duel_go')){ needHost(); const V=G.vres; if(!V||V.kind!=='tie')fail('Non c\'è un pareggio.'); R.duelStart(V.tie,true); return; }
    if(a==='next'){
     needHost(); if(G.lwPending!=null)fail('Aspetta le ultime parole.');
     if(ph==='verdict'&&G.vres&&G.vres.kind==='tie')fail('C\'è un duello da fare.');
@@ -222,6 +226,22 @@ function afterVote(res){
 function backToLobby(room){
  room.state='lobby'; room.G=null; room.map={}; room.players.forEach(p=>{ p.ready=false; });
 }
+/* le schermate da leggere tutti insieme, che l'host fa avanzare per tutti */
+function ackKey(G){
+ const ph=G.phase;
+ if(ph==='intro')return 'intro';
+ if(ph==='dawn')return 'dawn'+G.day;
+ if(ph==='verdict')return 'verdict'+G.day+':'+(G.vres?G.vres.kind+(G.vres.duel?'d':''):'');
+ if(ph==='duel'&&G.duel&&G.duel.st==='res')return 'duel'+G.duel.rd+':'+G.duel.ids.join(',');
+ if(ph==='wake'&&G.wk&&G.wk.show)return 'wake'+G.wk.r;
+ return null;
+}
+function ackView(room,G,i){
+ const k=ackKey(G); if(!k)return null;
+ const S=G.ackK===k?G.ackS:{}, hi=room.map[room.hostId];
+ const need=G.pl.map((p,x)=>x).filter(x=>x!==hi&&absent(room,x)===1);
+ return {k,me:!!S[i],n:need.filter(x=>S[x]).length,need:need.length};
+}
 /* 1 = connesso, 0 = disconnesso da poco, 2 = uscito */
 function absent(room,i){ const id=Object.keys(room.map).find(k=>room.map[k]===i); const p=pl(room,id); if(!p||p.left)return 2; return p.conn?1:0; }
 /* l'host può andare avanti senza chi non risponde: chi manca dorme, non vota, conferma */
@@ -236,7 +256,7 @@ function skipAbsent(room){
    R.nightAct(i,ch); });
   if(N.ord.every(x=>x in N.ab))endNight(room); return;
  }
- if(G.phase==='duel'&&G.duel&&!G.duel.show&&!G.duel.res){ R.duelLive().filter(i=>!G.duel.ch[i]&&off(i)).forEach(i=>R.duelAct(i,{a:'guardia'})); if(R.duelReady())R.duelResolve(); return; }
+ if(G.phase==='duel'&&G.duel&&!G.duel.res&&!G.duel.again){ const D=G.duel; if(D.st==='rules'){ D.ids.filter(x=>!D.rdy[x]&&off(x)).forEach(x=>R.duelReady(x)); return; } if(D.st==='play'){ D.ids.filter(x=>!(x in D.sc)&&off(x)).forEach(x=>R.duelScore(x,1e9)); return; } }
  if(G.phase==='wake'&&G.wk&&!G.wk.show){ R.wakeOrd().filter(i=>G.wk.ch[i]==null&&off(i)).forEach(i=>R.wakeAct(i,Math.floor(Math.random()*3))); if(R.wakeReady())R.wakeResolve(); return; }
  if(G.phase==='vote'){ const V=G.vt; V.ord.filter(i=>V.v[i]===undefined&&off(i)).forEach(i=>R.voteCast(i,-1)); if(V.ord.every(x=>V.v[x]!==undefined))endVote(room); return; }
  if((G.phase==='dawn'||G.phase==='verdict')&&G.lwPending!=null&&off(G.lwPending)){ G.lwd=G.lwd||{}; G.lwd[G.lwPending]=1; G.lwPending=null; return; }
@@ -252,7 +272,7 @@ function view(room,id){
   hostName:(pl(room,room.hostId)||{}).name||''};
  if(room.state!=='game'||!room.G)return v;
  const i=room.map[id];
- v.game=withG(room.G,()=>gameView(room,i));
+ v.game=withG(room.G,()=>{ const g=gameView(room,i); g.ack=ackView(room,R.__get(),i); return g; });
  return v;
 }
 function gameView(room,i){
@@ -289,9 +309,9 @@ function gameView(room,i){
  }
  if(ph==='night'&&mine&&!G.pl[i].alive&&G.night.eord&&G.night.eord.includes(i))g.eco=R.ecoInfo(i);
  if(ph==='duel'&&G.duel){
-  const D=G.duel, L=R.duelLive(), rec=D.log[D.log.length-1];
-  g.duel={ids:D.ids.map(x=>P(G,x)),hp:D.hp,live:L,r:D.r,show:D.show,res:!!D.res,mine:!!(mine&&L.includes(i)&&!D.show&&!D.res),done:!!(mine&&D.ch[i]),
-   waiting:L.filter(x=>!D.ch[x]).length,rec:D.show&&rec?{r:rec.r,ev:rec.ev,hp:rec.hp,sudden:!!rec.sudden}:null};
+  const D=G.duel, inD=mine&&D.ids.includes(i);
+  g.duel={ids:D.ids.map(x=>P(G,x)),game:D.game,data:inD||D.st!=='rules'?D.data:null,rd:D.rd,st:D.st,rdy:D.rdy,sc:D.sc,fs:D.fs,er:D.er,vl:D.vl,pg:D.pg,
+   cd:D.st==='play'?D.t0-Date.now():0,inD:!!inD,done:!!(inD&&(i in D.sc)),again:D.again?D.again.map(x=>G.pl[x].name):null,res:D.res?{kind:D.res.kind,out:D.res.out!=null?D.res.out:null}:null};
  }
  if(ph==='wake'&&G.wk){
   const W=G.wk, O=R.wakeOrd();
@@ -308,7 +328,7 @@ function gameView(room,i){
  }
  if(ph==='verdict'&&G.vres){
   const r=G.vres, secret=!(G.vt&&G.vt.voice)&&G.vote!=='a voce';
-  g.vres={duel:!!r.duel,vas:!!r.vas,kind:r.kind,out:r.out!=null&&r.out>=0?G.pl[r.out].name:null,saved:r.saved!=null?G.pl[r.saved].name:null,tie:r.tie?r.tie.map(x=>P(G,x)):null,
+  g.vres={duel:!!r.duel,game:r.game||null,vas:!!r.vas,kind:r.kind,out:r.out!=null&&r.out>=0?G.pl[r.out].name:null,saved:r.saved!=null?G.pl[r.saved].name:null,tie:r.tie?r.tie.map(x=>P(G,x)):null,
    c:secret?Object.keys(r.c||{}).map(k=>({name:+k<0?'Nessuno':G.pl[+k].name,n:r.c[k]})).sort((a,b)=>b.n-a.n):null};
  }
  if(ph==='end'){

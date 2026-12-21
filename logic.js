@@ -14,17 +14,17 @@ const CHARS={
  Fuochista:{g:'m',d:'Braccio d\'ottone a pistoni, una vita davanti alle caldaie. Ripara, modifica e sabota.',
   ab:'Valvola chiusa',ad:'Una volta per partita blocca l\'abilità notturna di un altro giocatore: quella notte non funziona.',kind:'target',once:1,fn:'Blocco'},
  Diva:{g:'f',d:'Abito rosso e voce da palcoscenico. Invitata al gala della Tesla, apre porte che agli altri restano chiuse.',
-  ab:'Applauso',ad:'Una volta per partita, durante il voto segreto del giorno, fa valere doppio il voto di un giocatore (anche il suo).',kind:'day',once:1,fn:'Voto doppio'},
- Dirigente:{g:'m',d:'Completo nero e impianti discreti sul collo. Fa revisioni dei conti, corrompe e dà ordini.',
+  ab:'Applauso',ad:'Una volta per partita, durante il voto segreto, fa valere doppio il voto di un giocatore, anche il suo.',kind:'day',once:1,fn:'Voto doppio'},
+ Dirigente:{g:'m',d:'Completo nero e impianti discreti sul collo. Controlla i conti, corrompe e dà ordini.',
   ab:'Manipolazione dei registri',ad:'Una volta per partita sceglie un giocatore: quella notte ogni indagine su di lui dà il risultato opposto. Può proteggere un innocente o coprire un impostore.',kind:'target',once:1,self:1,fn:'Depistaggio'},
  Cronista:{g:'f',d:'Trench e taccuino. Scrive cronaca nera per l\'Evening Courier e segue una soffiata sul treno.',
-  ab:'Fonte anonima',ad:'Ogni notte tiene d\'occhio un giocatore: il riepilogo dirà quante persone sono passate da lui. Mai chi.',kind:'target',fn:'Informazioni'},
+  ab:'Fonte anonima',ad:'Ogni notte tiene d\'occhio un giocatore: il riepilogo dirà quante persone sono passate da lui, ma mai chi.',kind:'target',fn:'Informazioni'},
  Detective:{g:'m',d:'Ex poliziotto diventato investigatore privato. Cerca il marito sparito di una vedova.',
   ab:'Pedinamento',ad:'Ogni notte segue un giocatore e scopre se ha compiuto un\'azione notturna. Non scopre quale azione, né il bersaglio.',kind:'target',fn:'Pedinamento'},
- Infermiera:{g:'f',d:'Ha fatto i turni di notte al Bellevue ed è stata chiamata al Memoriale. Cura la squadra.',
+ Infermiera:{g:'f',d:'Anni di turni di notte al Bellevue Hospital. Ricuce chiunque, senza fare domande.',
   ab:'Pronto soccorso',ad:'Tre volte per partita protegge un giocatore dall\'eliminazione notturna. Mai la stessa persona per due notti di fila. Può proteggere sé stessa una sola volta.',kind:'target',self:1,uses:3,fn:'Protezione'},
  Reverendo:{g:'m',d:'Prete di Hell\'s Kitchen che ha seppellito troppi operai morti «di fumo». Resiste meglio degli altri alle Voci.',
-  ab:'Benedizione',ad:'Ogni notte prega su un giocatore, anche su sé stesso: gli toglie 30 di Risonanza. Lui resiste alle Voci: la sua Risonanza sale la metà.',kind:'target',self:1,fn:'Purificazione'},
+  ab:'Benedizione',ad:'Ogni notte prega su un giocatore, anche su sé stesso, e gli toglie 30 di Risonanza. Resiste alle Voci: la sua Risonanza sale solo della metà.',kind:'target',self:1,fn:'Purificazione'},
  Jazzista:{g:'m',d:'Trombettista del Blue Valve, ad Harlem. Quando suona, qualcuno canta con lui: sente le Voci prima di tutti.',
   ab:'Sinfonia delle Voci',ad:'Una volta per partita ascolta le Voci e scopre quanti impostori sono ancora vivi. Nessun nome.',kind:'free',once:1,fn:'Percezione'},
  Gemelli:{g:'p',d:'Fratello e sorella, cresciuti tra gli orologi del padre. Sul treno sedevano vicini, e qualcosa li lega ancora.',
@@ -64,7 +64,10 @@ const rDesc=(m,v)=>m==='onda'?'+'+v.onda+' di Risonanza a tutti i giocatori vivi
 function risAdd(x,v){ const p=G.pl[x]; if(!p||!p.alive||p.imp)return 0; const d=p.c==='Reverendo'&&v>0?Math.ceil(v/2):v; p.ris=Math.max(0,Math.min(RIS.max,(p.ris||0)+d)); return d; }
 const risAll=v=>alive().forEach(x=>risAdd(x,v));
 /* la barra pubblica: il Motore Primo, la media della Risonanza di chi è ancora vivo e umano */
-function risAvg(){ const a=alive().filter(x=>!G.pl[x].imp); G.ris=a.length?Math.round(a.reduce((s,x)=>s+(G.pl[x].ris||0),0)/a.length):0; return G.ris; }
+/* Motore Primo = media della Risonanza dei vivi + la spinta del Motore stesso
+   (ogni notte e ogni morte lo caricano, senza toccare le cifre personali) */
+const motAdd=v=>{ G.mot=Math.min(RIS.max,(G.mot||0)+v); };
+function risAvg(){ const a=alive().filter(x=>!G.pl[x].imp); G.ris=Math.min(RIS.max,(a.length?Math.round(a.reduce((s,x)=>s+(G.pl[x].ris||0),0)/a.length):0)+(G.mot||0)); return G.ris; }
 
 /* ---- il Corrotto: qualcuno che ha respirato troppo Nerofondo. Non è un impostore e non uccide; gioca per sé o per Tesla ---- */
 const CORR={
@@ -100,7 +103,7 @@ function newMatch(names,nImp,opt){
   pl:names.map((nm,i)=>({name:nm,c:chars[i],imp:imp.indexOf(i)>=0,alive:true,out:null,used:{},self:0,n:0,cor:null,conv:false,ris:RIS.start,tras:null,hyp:false,steal:0})),
   vote:(opt&&opt.vote)||'segreto',timer:(opt&&opt.timer)||180,
   night:null,last:null,log:[],winner:null,nurseLast:{},tiebreak:null,ris:RIS.start,rt:null,voices:[],hist:[],blk:null,med:null,
-  vasOn:!(opt&&opt.vas===false),vasUsed:false,duel:null,wk:null,wkDone:false};
+  mot:0,vasOn:!(opt&&opt.vas===false),vasUsed:false,duel:null,wk:null,wkDone:false};
  /* il Vascello: uno degli impostori è il corpo principale di Tesla */
  if(G.vasOn&&imp.length)G.pl[pick(imp)].vas=true;
  /* il Corrotto compare a caso (o sempre, o mai), da 5 giocatori in su */
@@ -259,7 +262,7 @@ function nightResolve(){
  by('Dirigente').forEach(i=>{ if(!ok(i))return; inv[X[i].t]=i; });
  if(sp&&sp.k==='traccia')fake[sp.t]=1;
  /* 5. la Risonanza: il Motore la alza a tutti ogni notte; gli impostori possono spingerla con l'Onda o con il Fuoco */
- G.rt=null; risAll(RIS.night);
+ G.rt=null; motAdd(RIS.night);
  /* ogni Tesla che usa la Risonanza la spinge con il valore scalato sul numero di Tesla vivi a inizio notte */
  /* gli Eco: i morti spingono la Risonanza dei vivi */
  const eco=N.eco||{};
@@ -308,7 +311,7 @@ function nightResolve(){
   else rep.push(W(['Un taccuino ha contato i passi intorno a un giaciglio: stanotte da lì '+q+'.','Una fonte anonima ha sorvegliato un letto fino all\'alba: da lì '+q+'.'])); });
  by('Jazzista').forEach(i=>{ if(!ok(i))return; const c=impAlive().length, q=c===1?'**una** presenza':'**'+c+'** presenze';
   rep.push(W(['Una melodia lenta ha ascoltato le Voci: tra i superstiti ci sono '+q+' di Tesla.','Qualche nota suonata piano ha fatto rispondere le Voci: le presenze di Tesla ancora vive sono '+(c===1?'**una**':'**'+c+'**')+'.'])); });
- if(dead>=0)risAll(RIS.death); /* ogni morto è una coscienza in più per il Motore */
+ if(dead>=0)motAdd(RIS.death); /* ogni morto è una coscienza in più per il Motore */
  /* la Benedizione del Reverendo abbassa la Risonanza */
  const blessed=[];
  by('Reverendo').forEach(i=>{ if(!ok(i))return; const t=X[i].t; if(!P[t].alive)return; P[t].ris=Math.max(0,(P[t].ris||0)-RIS.bless); blessed.push(t); });
@@ -384,7 +387,7 @@ function voteApply(res){
  /* la grazia del Mediatore: l'eliminazione di oggi non avviene */
  if(res.kind==='out'&&medToday()){ const m=G.med.by; res.kind='saved'; res.saved=res.out; res.out=-1; G.pl[m].used.ab=1; G.med=null; res.medBy=m; }
  histVote(res,G.vt);
- if(res.kind==='out'){ const p=G.pl[res.out]; p.alive=false; p.out={how:res.duel?'duello':'voto',day:G.day}; risAll(RIS.death); res.vas=vasJump(res.out); risAvg(); if(p.cor==='fumatore')G.winner='fum'; }
+ if(res.kind==='out'){ const p=G.pl[res.out]; p.alive=false; p.out={how:res.duel?'duello':'voto',day:G.day}; motAdd(RIS.death); res.vas=vasJump(res.out); risAvg(); if(p.cor==='fumatore')G.winner='fum'; }
  G.vres=res;
 }
 
@@ -431,7 +434,7 @@ function histVote(res,V){
  if(V&&V.v&&Object.keys(V.v).length){ Object.keys(V.v).forEach(i=>{ const t=V.v[i]; H.push(`${who(+i)} ha votato ${t<0?'nessuno':nm(t)}${V.w&&V.w[i]?' (voto doppio)':''}.`); }); }
  else if(V&&V.voice||G.vote==='a voce')H.push('Voto a voce.');
  if(V&&V.dbl)H.push(`${who(V.dbl.by)} ha fatto valere doppio il voto di ${nm(V.dbl.t)}.`);
- H.push(res.kind==='out'?`⚖ ${nm(res.out)} è stato votato fuori.`:res.kind==='saved'?`⚖ ${nm(res.saved)} doveva uscire, ma ${who(res.medBy)} ha annullato l'eliminazione.`:res.kind==='tie'?`Pareggio tra ${nmList(res.tie)}: ballottaggio.`:'Nessuno è stato votato fuori.');
+ H.push(res.kind==='out'?(res.duel?`⚔ ${nm(res.out)} ha perso il duello ed è uscito.`:`⚖ ${nm(res.out)} è stato votato fuori.`):res.kind==='saved'?`⚖ ${nm(res.saved)} doveva uscire, ma ${who(res.medBy)} ha annullato l'eliminazione.`:res.kind==='tie'?`Pareggio tra ${nmList(res.tie)}: si va al duello.`:'Nessuno è stato votato fuori.');
 }
 
 
@@ -449,41 +452,55 @@ function vasJump(x){
 }
 
 /* ===================== IL DUELLO =====================
-   Quando il voto finisce in parità, i pareggiati si sfidano. Ogni round ognuno sceglie in segreto:
-   Colpo (forte, ma la Guardia lo para), Guardia (para il Colpo), Finta (sfonda la Guardia, debole contro chi attacca).
-   Un dado da 10 decide se il colpo va a segno. Chi resta senza fiato esce dalla partita. */
-const DUEL={hp:3,max:6};
-const DMOVE={colpo:{n:'Colpo',d:'Forte. Contro chi attacca va a segno con 5+, ma la Guardia lo para (passa solo con 10).'},
- guardia:{n:'Guardia',d:'Pari ogni Colpo diretto a te. Non colpisci nessuno.'},
- finta:{n:'Finta',d:'Sfonda la Guardia con 3+. Contro chi attacca serve 8+.'}};
-function duelStart(ids){ G.duel={ids:ids.filter(x=>G.pl[x].alive),hp:{},r:1,ch:{},log:[],k:0,show:false,res:null}; G.duel.ids.forEach(x=>{ G.duel.hp[x]=DUEL.hp; }); G.phase='duel'; }
-const duelLive=()=>G.duel?G.duel.ids.filter(x=>G.duel.hp[x]>0&&G.pl[x].alive):[];
-function duelAct(i,c){
- const D=G.duel; if(!D||D.res||D.show||duelLive().indexOf(i)<0||D.ch[i])return false;
- if(!DMOVE[c&&c.a])return false;
- let t=null;
- if(c.a!=='guardia'){ const L=duelLive().filter(x=>x!==i); t=L.length===1?L[0]:+c.t; if(L.indexOf(t)<0)return false; }
- D.ch[i]={a:c.a,t:t}; return true;
+   Pareggio al voto: i giocatori in parità affrontano una prova di abilità.
+   Chi fa il punteggio peggiore esce subito. Punteggio: più basso = meglio. */
+const MG={
+ stallo:{n:'Stallo alla messicana',d:'Lo schermo resta rosso. Quando compare **FUOCO!**, tocca il più in fretta possibile. Se tocchi prima del segnale, perdi.',on:1},
+ scrivi:{n:'La macchina da scrivere',d:'Compare una frase: scrivila il più in fretta possibile. Maiuscole, accenti e punteggiatura non contano.',on:1},
+ valvole:{n:'Le valvole',d:'Sullo schermo ci sono 12 valvole numerate: toccale in ordine, da **1** a **12**. Ogni valvola sbagliata costa un secondo in più.',on:1},
+ pressione:{n:'La pressione',d:'Tieni premuto il pulsante: la lancetta sale. Lascia quando arriva a **100**. A metà strada la lancetta sparisce: dovrai contare a occhio. Superare 100 costa il doppio.',on:1},
+ colore:{n:'Caccia al colore',d:'Il telefono mostrerà un colore. Alzatevi e toccate un oggetto vero di quel colore: chi arriva **ultimo** esce. Decidono gli altri giocatori.',on:0}
+};
+const MG_FR=['il fumo nero ricorda ogni nome','nessuno scende dal convoglio','la lanterna si spegne a mezzanotte','tesla ascolta dietro le pareti','il motore primo non dorme mai','chi tace ha qualcosa da nascondere','ogni voce lascia una traccia','la nebbia sale dalle rotaie','il vapore copre le bugie','stanotte qualcuno mentirà'];
+const MG_COL=[['ROSSO','#d0342c'],['BLU','#2f6ec0'],['VERDE','#2f9a4e'],['GIALLO','#e6c229'],['BIANCO','#f2f2f2'],['NERO','#111111'],['MARRONE','#7a4a24']];
+const MG_LIM={scrivi:45000,valvole:40000};
+function mgData(game){
+ if(game==='scrivi')return {fr:pick(MG_FR)};
+ if(game==='valvole'){ const sl=shuffle(Array.from({length:20},(_,k)=>k)).slice(0,12); return {pos:sl.map(k=>[k%4,Math.floor(k/4),Math.round(Math.random()*30-15),Math.round(Math.random()*30-15)])}; }
+ if(game==='pressione')return {ms:2200+Math.floor(Math.random()*1200)};
+ if(game==='stallo')return {wait:1800+Math.floor(Math.random()*3500)};
+ if(game==='colore'){ const c=pick(MG_COL); return {col:c[0],hex:c[1]}; }
+ return {};
 }
-const duelReady=()=>!!G.duel&&!G.duel.show&&!G.duel.res&&duelLive().every(x=>G.duel.ch[x]);
+function duelStart(ids,online){
+ const pool=Object.keys(MG).filter(k=>!online||MG[k].on);
+ const L=ids.filter(x=>G.pl[x].alive), prev=G.duel&&G.duel.game;
+ const game=pick(pool.length>1&&prev?pool.filter(k=>k!==prev):pool);
+ G.duel={ids:L,game,data:mgData(game),rd:G.duel?G.duel.rd+1:1,rdy:{},sc:{},fs:{},er:{},vl:{},pg:{},st:'rules',k:0,t0:0,res:null,online:!!online};
+ G.phase='duel';
+}
+const duelLive=()=>G.duel?G.duel.ids.filter(x=>G.pl[x].alive):[];
+/* online: ognuno preme "Sono pronto"; quando ci sono tutti parte il conto alla rovescia */
+function duelReady(i){ const D=G.duel; if(!D||D.st!=='rules'||D.ids.indexOf(i)<0)return false; D.rdy[i]=1; if(D.ids.every(x=>D.rdy[x])){ D.st='play'; D.t0=Date.now()+3500; } return true; }
+function duelScore(i,v,extra){
+ const D=G.duel; if(!D||D.res||D.ids.indexOf(i)<0||(i in D.sc))return false;
+ v=Number(v); if(!isFinite(v)||v<0)v=1e9;
+ D.sc[i]=Math.min(1e9,Math.round(v)); if(extra&&extra.fs)D.fs[i]=1; if(extra&&extra.err)D.er[i]=extra.err|0; if(extra&&extra.val!=null)D.vl[i]=extra.val|0;
+ if(D.ids.every(x=>x in D.sc))duelResolve();
+ return true;
+}
+/* caccia al colore: gli altri indicano chi è arrivato ultimo */
+function duelJudge(x){ const D=G.duel; if(!D||D.game!=='colore'||D.ids.indexOf(x)<0)return false; D.ids.forEach(k=>{ D.sc[k]=k===x?1:0; }); duelResolve(); return true; }
 function duelResolve(){
- const D=G.duel, L=duelLive(), dmg={}, ev=[];
- L.forEach(i=>{ const c=D.ch[i]; if(c.a==='guardia')return; const ct=D.ch[c.t]||{a:'guardia'}; const d=1+Math.floor(Math.random()*10);
-  let hit; if(c.a==='colpo')hit=ct.a==='guardia'?d===10:d>=5; else hit=ct.a==='guardia'?d>=3:d>=8;
-  if(hit)dmg[c.t]=(dmg[c.t]||0)+1; ev.push({by:i,t:c.t,a:c.a,ta:ct.a,d:d,hit:hit}); });
- L.filter(i=>D.ch[i].a==='guardia'&&!ev.some(e=>e.t===i)).forEach(i=>ev.push({by:i,a:'guardia',idle:1}));
- Object.keys(dmg).forEach(t=>{ D.hp[t]=Math.max(0,D.hp[t]-dmg[t]); });
- const fallen=L.filter(x=>D.hp[x]<=0);
- const rec={r:D.r,ev:ev,fallen:fallen.slice(),hp:Object.assign({},D.hp)};
- if(fallen.length===1)D.res={kind:'out',out:fallen[0],duel:true,c:{}};
- else if(fallen.length>1){ fallen.forEach(x=>{ D.hp[x]=1; }); D.ids=fallen.slice(); rec.sudden=true; }
- D.log.push(rec); D.ch={}; D.r++; D.k=0; D.show=true;
- if(!D.res&&D.r>DUEL.max)D.res={kind:'none',duel:true,smoke:true,c:{}};
- const H=histDay().d;
- ev.forEach(e=>{ if(e.idle)H.push(`⚔ ${who(e.by)} è rimasto in Guardia.`); else H.push(`⚔ ${who(e.by)}: ${DMOVE[e.a].n} su ${nm(e.t)} (in ${DMOVE[e.ta].n}), dado ${e.d}: ${e.hit?'a segno':'a vuoto'}.`); });
- return rec;
+ const D=G.duel, sc=D.ids.map(x=>D.sc[x]), worst=Math.max.apply(null,sc), last=D.ids.filter(x=>D.sc[x]===worst);
+ D.st='res';
+ if(last.length===1){ D.res={kind:'out',out:last[0],duel:true,game:D.game,c:{}}; }
+ else if(D.rd>=3)D.res={kind:'none',duel:true,smoke:true,c:{}};
+ else D.again=last;
+ histDay().d.push(`⚔ Duello (${MG[D.game].n}) tra ${D.ids.map(x=>nm(x)).join(', ')}: `+D.ids.map(x=>nm(x)+' '+(D.fs[x]?'partito prima':D.game==='pressione'?'lancetta a '+((D.vl[x]||0)/10).toFixed(1):D.game==='colore'?(D.sc[x]?'ultimo':'in tempo'):(D.sc[x]/1000).toFixed(2)+'s')).join(' · ')+(D.res&&D.res.kind==='out'?` → esce ${nm(D.res.out)}.`:D.res?' → nessuno esce.':' → pari, si rifà.'));
 }
-function duelNext(){ if(G.duel)G.duel.show=false; }
+/* in caso di parità per l'ultimo posto, si rifà tra loro con un'altra prova */
+function duelNext(){ const D=G.duel; if(D&&D.again){ const a=D.again; duelStart(a,D.online); } }
 
 /* ===================== IL RISVEGLIO =====================
    Se il Motore Primo (la media della Risonanza) arriva a 80, Tesla si sveglia: niente più giorno.
